@@ -1,0 +1,213 @@
+import { Link } from "wouter";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Eye, CheckCircle2, MapPin, Clock } from "lucide-react";
+
+export default function LandingPage() {
+  return (
+    <div className="min-h-screen bg-white">
+      {/* Navigation */}
+      <nav className="fixed w-full bg-white/80 backdrop-blur-md z-50 border-b border-slate-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 flex items-center justify-center text-white font-bold">
+              N
+            </div>
+            <span className="text-xl font-bold text-slate-900 tracking-tight">Northern Opticians</span>
+          </div>
+          <div className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
+            <a href="#services" className="hover:text-primary transition-colors">Services</a>
+            <a href="#locations" className="hover:text-primary transition-colors">Locations</a>
+            <a href="#about" className="hover:text-primary transition-colors">About Us</a>
+          </div>
+          <Link href="/auth">
+            <Button className="bg-primary hover:bg-blue-700 text-white rounded-full px-6 shadow-lg shadow-blue-500/20">
+              Staff Portal
+            </Button>
+          </Link>
+        </div>
+      </nav>
+
+      {/* Hero Section */}
+      <section className="pt-32 pb-20 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+        {/* Background blobs */}
+        <div className="absolute top-20 right-0 w-[500px] h-[500px] bg-blue-100/50 rounded-full blur-3xl -z-10" />
+        <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-cyan-100/50 rounded-full blur-3xl -z-10" />
+
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+          <div className="space-y-6 fade-in">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-100 text-blue-600 text-sm font-medium">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
+              </span>
+              Accepting New Patients
+            </div>
+            <h1 className="text-5xl sm:text-6xl font-display font-bold text-slate-900 leading-[1.1]">
+              See the World <br />
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-cyan-500">With Clarity</span>
+            </h1>
+            <p className="text-xl text-slate-600 max-w-lg leading-relaxed">
+              Premium eye care and dental services across Zambia. 
+              We combine advanced technology with compassionate care.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-4 pt-4">
+              <Button size="lg" className="h-12 px-8 rounded-full text-lg bg-slate-900 hover:bg-slate-800 shadow-xl">
+                Book Appointment
+              </Button>
+              <Button size="lg" variant="outline" className="h-12 px-8 rounded-full text-lg border-2">
+                Our Locations
+              </Button>
+            </div>
+          </div>
+
+          <div className="relative fade-in delay-100 lg:block hidden">
+             {/* Abstract medical/eye care representation */}
+             <div className="relative w-full aspect-square rounded-[3rem] overflow-hidden shadow-2xl bg-gradient-to-br from-slate-100 to-white border-8 border-white">
+                {/* Stock image replacement - Clinical setting */}
+                {/* clinical eye exam close up professional lighting */}
+                <img 
+                  src="https://images.unsplash.com/photo-1579684385127-1ef15d508118?w=800&q=80"
+                  alt="Eye Examination" 
+                  className="w-full h-full object-cover"
+                />
+             </div>
+             {/* Floating card */}
+             <div className="absolute -bottom-6 -left-6 bg-white p-6 rounded-2xl shadow-xl border border-slate-100 max-w-xs">
+                <div className="flex items-center gap-4 mb-2">
+                  <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-600">
+                    <CheckCircle2 className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <p className="font-bold text-slate-900">Certified Experts</p>
+                    <p className="text-xs text-slate-500">Ophthalmologists & Dentists</p>
+                  </div>
+                </div>
+             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Services Grid */}
+      <section id="services" className="py-20 bg-slate-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-3xl mx-auto mb-16">
+            <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4">Comprehensive Care</h2>
+            <p className="text-slate-600 text-lg">From routine check-ups to specialized treatments, we provide full-spectrum care for your vision and dental health.</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <ServiceCard 
+              title="Eye Examinations" 
+              desc="Comprehensive vision testing and eye health assessments using state-of-the-art equipment."
+              icon={<Eye className="w-6 h-6 text-blue-600" />}
+            />
+            <ServiceCard 
+              title="Dental Services" 
+              desc="Professional dental cleaning, fillings, extractions and cosmetic dentistry procedures."
+              icon={<CheckCircle2 className="w-6 h-6 text-cyan-600" />}
+            />
+            <ServiceCard 
+              title="Frames & Lenses" 
+              desc="Wide selection of designer frames and premium lenses tailored to your lifestyle."
+              icon={<Eye className="w-6 h-6 text-purple-600" />}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Locations */}
+      <section id="locations" className="py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <div>
+              <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-6">Visit Us Near You</h2>
+              <p className="text-slate-600 mb-8 text-lg">
+                With locations in Lusaka, Ndola, and Kasama, expert care is always within reach.
+              </p>
+              <div className="space-y-4">
+                <LocationRow city="Lusaka" address="Cairo Road, Main Branch" />
+                <LocationRow city="Ndola" address="President Avenue" />
+                <LocationRow city="Kasama" address="Town Centre" />
+              </div>
+            </div>
+            <div className="h-[400px] bg-slate-100 rounded-3xl overflow-hidden relative">
+              {/* map graphic abstract */}
+              <div className="absolute inset-0 bg-slate-200 flex items-center justify-center">
+                <MapPin className="w-16 h-16 text-slate-300" />
+                <span className="sr-only">Map Placeholder</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="bg-slate-900 text-white py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+            <div className="col-span-1 md:col-span-2">
+              <div className="flex items-center gap-2 mb-4">
+                <div className="w-8 h-8 rounded bg-blue-600 flex items-center justify-center font-bold">N</div>
+                <span className="text-xl font-bold">Northern Opticians</span>
+              </div>
+              <p className="text-slate-400 max-w-sm">
+                Providing quality optical and dental services to the community since 2010.
+              </p>
+            </div>
+            <div>
+              <h4 className="font-bold mb-4">Services</h4>
+              <ul className="space-y-2 text-slate-400">
+                <li>Eye Exams</li>
+                <li>Dental Cleaning</li>
+                <li>Contact Lenses</li>
+                <li>Emergency Care</li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="font-bold mb-4">Contact</h4>
+              <ul className="space-y-2 text-slate-400">
+                <li>info@northernopticians.com</li>
+                <li>+260 211 123 456</li>
+              </ul>
+            </div>
+          </div>
+          <div className="border-t border-slate-800 mt-12 pt-8 text-center text-slate-500 text-sm">
+            © 2024 Northern Opticians & Dental Services. All rights reserved.
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+function ServiceCard({ title, desc, icon }: { title: string, desc: string, icon: React.ReactNode }) {
+  return (
+    <Card className="border-none shadow-lg hover:shadow-xl transition-all duration-300 group">
+      <CardContent className="p-8">
+        <div className="w-12 h-12 rounded-xl bg-slate-50 flex items-center justify-center mb-6 group-hover:bg-blue-50 transition-colors">
+          {icon}
+        </div>
+        <h3 className="text-xl font-bold text-slate-900 mb-3">{title}</h3>
+        <p className="text-slate-500 leading-relaxed">{desc}</p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function LocationRow({ city, address }: { city: string, address: string }) {
+  return (
+    <div className="flex items-center gap-4 p-4 rounded-xl bg-slate-50 border border-slate-100">
+      <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center shadow-sm text-blue-600">
+        <MapPin className="w-5 h-5" />
+      </div>
+      <div>
+        <h4 className="font-bold text-slate-900">{city}</h4>
+        <p className="text-sm text-slate-500">{address}</p>
+      </div>
+      <div className="ml-auto text-sm text-green-600 font-medium flex items-center gap-1">
+        <Clock className="w-4 h-4" /> Open Now
+      </div>
+    </div>
+  );
+}

@@ -1,38 +1,114 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { db } from "./db";
+import {
+  users, customers, catalog, invoices, invoiceItems, locations,
+  type User, type InsertUser, type Customer, type InsertCustomer,
+  type CatalogItem, type InsertCatalog, type Invoice, type InsertInvoice,
+  type InvoiceItem, type InsertInvoiceItem, type Location
+} from "@shared/schema";
+import { eq, desc } from "drizzle-orm";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
+  // Users
+  getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  
+  // Customers
+  getCustomers(): Promise<Customer[]>;
+  getCustomer(id: number): Promise<Customer | undefined>;
+  createCustomer(customer: InsertCustomer): Promise<Customer>;
+  updateCustomer(id: number, customer: Partial<InsertCustomer>): Promise<Customer>;
+
+  // Catalog
+  getCatalog(): Promise<CatalogItem[]>;
+  createCatalogItem(item: InsertCatalog): Promise<CatalogItem>;
+
+  // Invoices
+  getInvoices(): Promise<(Invoice & { customer: Customer, items: InvoiceItem[] })[]>;
+  createInvoice(invoice: InsertInvoice, items: InsertInvoiceItem[]): Promise<Invoice>;
+  updateInvoiceStatus(id: number, status: string): Promise<Invoice>;
+  
+  // Locations
+  getLocations(): Promise<Location[]>;
+  seedLocations(data: Location[]): Promise<void>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
-  }
-
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+export class DatabaseStorage implements IStorage {
+  async getUser(id: number): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user;
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async createUser(user: InsertUser): Promise<User> {
+    const [newUser] = await db.insert(users).values(user).returning();
+    return newUser;
+  }
+
+  async getCustomers(): Promise<Customer[]> {
+    return await db.select().from(customers).orderBy(desc(customers.createdAt));
+  }
+
+  async getCustomer(id: number): Promise<Customer | undefined> {
+    const [customer] = await db.select().from(customers).where(eq(customers.id, id));
+    return customer;
+  }
+
+  async createCustomer(customer: InsertCustomer): Promise<Customer> {
+    const [newCustomer] = await db.insert(customers).values(customer).returning();
+    return newCustomer;
+  }
+
+  async updateCustomer(id: number, updates: Partial<InsertCustomer>): Promise<Customer> {
+    const [updated] = await db.update(customers).set(updates).where(eq(customers.id, id)).returning();
+    return updated;
+  }
+
+  async getCatalog(): Promise<CatalogItem[]> {
+    return await db.select().from(catalog);
+  }
+
+  async createCatalogItem(item: InsertCatalog): Promise<CatalogItem> {
+    const [newItem] = await db.insert(catalog).values(item).returning();
+    return newItem;
+  }
+
+  async getInvoices(): Promise<(Invoice & { customer: Customer, items: InvoiceItem[] })[]> {
+    // This is a simple implementation, ideally use joins or Drizzle query builder's with
+    const allInvoices = await db.select().from(invoices).orderBy(desc(invoices.createdAt));
+    const results = [];
+    for (const invoice of allInvoices) {
+      const [customer] = await db.select().from(customers).where(eq(customers.id, invoice.customerId));
+      const items = await db.select().from(invoiceItems).where(eq(invoiceItems.invoiceId, invoice.id));
+      results.push({ ...invoice, customer, items });
+    }
+    return results;
+  }
+
+  async createInvoice(invoice: InsertInvoice, items: InsertInvoiceItem[]): Promise<Invoice> {
+    const [newInvoice] = await db.insert(invoices).values(invoice).returning();
+    for (const item of items) {
+      await db.insert(invoiceItems).values({ ...item, invoiceId: newInvoice.id });
+    }
+    return newInvoice;
+  }
+
+  async updateInvoiceStatus(id: number, status: string): Promise<Invoice> {
+    const [updated] = await db.update(invoices).set({ status }).where(eq(invoices.id, id)).returning();
+    return updated;
+  }
+
+  async getLocations(): Promise<Location[]> {
+    return await db.select().from(locations);
+  }
+
+  async seedLocations(data: Location[]): Promise<void> {
+    await db.insert(locations).values(data).onConflictDoNothing();
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
