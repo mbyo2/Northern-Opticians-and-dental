@@ -161,7 +161,25 @@ export const api = {
         200: z.array(z.custom<typeof locations.$inferSelect>()),
       }
     }
-  }
+  },
+  contact: {
+    submit: {
+      method: 'POST' as const,
+      path: '/api/contact',
+      input: insertContactMessageSchema,
+      responses: {
+        201: z.object({ success: z.boolean() }),
+      },
+    },
+    list: {
+      method: 'GET' as const,
+      path: '/api/contact',
+      responses: {
+        200: z.array(z.custom<typeof contactMessages.$inferSelect>()),
+        403: z.object({ message: z.string() }),
+      },
+    },
+  },
 };
 
 export function buildUrl(path: string, params?: Record<string, string | number>): string {

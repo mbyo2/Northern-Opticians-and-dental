@@ -189,5 +189,27 @@ export async function registerRoutes(
     res.json(locs);
   });
 
+  // Contact Messages
+  app.post(api.contact.submit.path, async (req, res) => {
+    try {
+      const input = api.contact.submit.input.parse(req.body);
+      await storage.createContactMessage(input);
+      res.status(201).json({ success: true });
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
+      res.status(500).json({ message: "Failed to submit contact message" });
+    }
+  });
+
+  app.get(api.contact.list.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    if (user.role !== 'super_admin' && user.role !== 'sales') {
+      return res.status(403).json({ message: "Access denied" });
+    }
+    const messages = await storage.getContactMessages();
+    res.json(messages);
+  });
+
   return httpServer;
 }

@@ -113,6 +113,16 @@ export const invoiceItemsRelations = relations(invoiceItems, ({ one }) => ({
   }),
 }));
 
+// === CONTACT MESSAGES ===
+export const contactMessages = pgTable("contact_messages", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  subject: text("subject").notNull(),
+  message: text("message").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // === ZOD SCHEMAS ===
 export const insertLocationSchema = createInsertSchema(locations);
 export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true });
@@ -120,6 +130,7 @@ export const insertCustomerSchema = createInsertSchema(customers).omit({ id: tru
 export const insertCatalogSchema = createInsertSchema(catalog).omit({ id: true });
 export const insertInvoiceSchema = createInsertSchema(invoices).omit({ id: true, invoiceNumber: true, createdAt: true });
 export const insertInvoiceItemSchema = createInsertSchema(invoiceItems).omit({ id: true });
+export const insertContactMessageSchema = createInsertSchema(contactMessages).omit({ id: true, createdAt: true });
 
 // === TYPES ===
 export type Location = typeof locations.$inferSelect;
@@ -128,11 +139,13 @@ export type Customer = typeof customers.$inferSelect;
 export type CatalogItem = typeof catalog.$inferSelect;
 export type Invoice = typeof invoices.$inferSelect;
 export type InvoiceItem = typeof invoiceItems.$inferSelect;
+export type ContactMessage = typeof contactMessages.$inferSelect;
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
 export type InsertCatalog = z.infer<typeof insertCatalogSchema>;
 export type InsertInvoice = z.infer<typeof insertInvoiceSchema>;
 export type InsertInvoiceItem = z.infer<typeof insertInvoiceItemSchema>;
+export type InsertContactMessage = z.infer<typeof insertContactMessageSchema>;
 
 export type LoginRequest = { username: string; password: string };

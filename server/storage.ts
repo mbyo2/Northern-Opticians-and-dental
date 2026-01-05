@@ -1,11 +1,6 @@
-import { db } from "./db";
-import {
-  users, customers, catalog, invoices, invoiceItems, locations,
-  type User, type InsertUser, type Customer, type InsertCustomer,
-  type CatalogItem, type InsertCatalog, type Invoice, type InsertInvoice,
-  type InvoiceItem, type InsertInvoiceItem, type Location
-} from "@shared/schema";
+import { type User, type InsertUser, type Customer, type InsertCustomer, type CatalogItem, type InsertCatalog, type Invoice, type InsertInvoice, type InvoiceItem, type InsertInvoiceItem, type Location, type ContactMessage, type InsertContactMessage, users, customers, catalog, invoices, invoiceItems, locations, contactMessages } from "@shared/schema";
 import { eq, desc } from "drizzle-orm";
+import { db } from "./db";
 
 export interface IStorage {
   // Users
@@ -31,6 +26,10 @@ export interface IStorage {
   // Locations
   getLocations(): Promise<Location[]>;
   seedLocations(data: Location[]): Promise<void>;
+
+  // Contact Messages
+  createContactMessage(message: InsertContactMessage): Promise<ContactMessage>;
+  getContactMessages(): Promise<ContactMessage[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -78,7 +77,6 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getInvoices(): Promise<(Invoice & { customer: Customer, items: InvoiceItem[] })[]> {
-    // This is a simple implementation, ideally use joins or Drizzle query builder's with
     const allInvoices = await db.select().from(invoices).orderBy(desc(invoices.createdAt));
     const results = [];
     for (const invoice of allInvoices) {
@@ -108,6 +106,15 @@ export class DatabaseStorage implements IStorage {
 
   async seedLocations(data: Location[]): Promise<void> {
     await db.insert(locations).values(data).onConflictDoNothing();
+  }
+
+  async createContactMessage(message: InsertContactMessage): Promise<ContactMessage> {
+    const [newMessage] = await db.insert(contactMessages).values(message).returning();
+    return newMessage;
+  }
+
+  async getContactMessages(): Promise<ContactMessage[]> {
+    return await db.select().from(contactMessages).orderBy(desc(contactMessages.createdAt));
   }
 }
 

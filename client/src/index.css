@@ -5,12 +5,12 @@
 @tailwind utilities;
 
 :root {
-  /* Medical Blue Palette - Trustworthy, Clean, Professional */
-  --background: 210 40% 98%; /* Soft blue-white */
-  --foreground: 222 47% 11%; /* Deep navy text */
+  /* Northern Opticians & Dental Red Palette - Professional, Urgent, Trusted */
+  --background: 210 40% 98%; 
+  --foreground: 222 47% 11%;
 
-  --primary: 215 100% 50%; /* Vibrant Medical Blue */
-  --primary-foreground: 210 40% 98%;
+  --primary: 0 72% 51%; /* Professional Medical Red */
+  --primary-foreground: 0 0% 100%;
 
   --secondary: 210 40% 96%;
   --secondary-foreground: 222 47% 11%;
@@ -18,15 +18,15 @@
   --muted: 210 40% 96%;
   --muted-foreground: 215 16% 47%;
 
-  --accent: 199 89% 48%; /* Cyan/Teal accent for freshness */
-  --accent-foreground: 210 40% 98%;
+  --accent: 0 72% 96%; /* Soft red tint for accents */
+  --accent-foreground: 0 72% 51%;
 
   --destructive: 0 84% 60%;
   --destructive-foreground: 210 40% 98%;
 
   --border: 214 32% 91%;
   --input: 214 32% 91%;
-  --ring: 215 100% 50%;
+  --ring: 0 72% 51%;
 
   --radius: 0.75rem;
 
@@ -37,9 +37,10 @@
 .dark {
   --background: 222 47% 11%;
   --foreground: 210 40% 98%;
-  --primary: 217 91% 60%;
+  --primary: 0 72% 60%;
   --primary-foreground: 222 47% 11%;
-  /* ... dark mode overrides ... */
+  --accent: 0 72% 15%;
+  --accent-foreground: 0 72% 80%;
 }
 
 @layer base {
