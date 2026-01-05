@@ -1,0 +1,271 @@
+# 🎯 **ULTIMATE ONE-SHOT PRODUCTION PROMPT** - Northern Opticians & Dental Services (COMPLETE SYSTEM)
+
+```
+**BUILD THIS COMPLETE PRODUCTION-READY WEBSITE IMMEDIATELY**: "Northern Opticians & Dental Services" - Full Zambian clinic + wholesale system with **CUSTOMER DETAILS**, **RETAIL + WHOLESALE**, **SCREEN RESPONSIVE**, and **SHARED DATA ACROSS ALL ROOMS**.
+
+**CREATE EVERYTHING IN ONE GO WITH PRE-CREATED USERS/PRODUCTS - 100% WORKING**
+
+## 📍 **EXACT LOCATIONS** (Pre-created)
+```
+🏥 LUSAKA MAIN BRANCH: Dental + Optician + Wholesale (Full services)
+🏥 NDOLA BRANCH: Dental + Optician + Wholesale (Full services)
+👓 KASAMA CLINIC: Optician ONLY + Wholesale (No dental services)
+```
+
+## 🎯 **EXACT WORKFLOWS** (Customer Details REQUIRED + Shared Across Rooms)
+
+**👁️ EYE CARE/OPTICIAN (All 3 locations - 4 stages)**
+```
+FRONT DESK: Customer Details + Invoice → Stock deduct → SALES pending
+SALES: Approves → WORKSHOP/ROOM pending → ACCOUNTING auto-post
+**SAME CUSTOMER DATA visible in ALL rooms**
+```
+
+**🦷 DENTAL CARE (Lusaka/Ndola ONLY - 3 stages)**
+```
+FRONT DESK: Customer Details + Service → SALES pending → ACCOUNTING
+**SAME CUSTOMER DATA visible in dental rooms**
+```
+
+**🏪 WHOLESALE ORDERS (All 3 locations - 2 stages)**
+```
+FRONT DESK: Business Customer + Bulk Invoice → ACCOUNTING direct
+(No workshop needed for wholesale)
+```
+
+## 👥 **COMPLETE USER ROLES + PRE-CREATED ACCOUNTS**
+```
+SUPER ADMIN > ADMIN > FRONT DESK > SALES > WORKSHOP > ACCOUNTING > PATIENT
+```
+
+**PRE-CREATE THESE EXACT USERS** (Admin can delete for production):
+```
+1. Super Admin: admin / password123 → lusaka-main
+2. Front Desk: desk_lusaka / password123 → lusaka-main  
+3. Sales: sales_lusaka / password123 → lusaka-main
+4. Workshop: workshop_lusaka / password123 → lusaka-main
+5. Accounting: accounts_lusaka / password123 → lusaka-main
+6. Patient: patient1 / password123 → lusaka-main (can self-register)
+```
+
+**PATIENTS**: Only role that can self-register (public signup)
+
+## 💰 **ZRA ACCOUNTING** (Retail + Wholesale - 16% VAT)
+```
+Retail Sale ZMW300 → Dr Cash 300 → Cr Revenue 258.62 + VAT 41.38
+Wholesale Bulk ZMW10,000 → Same + Business customer details
+Customer tracked on ALL journals
+```
+
+---
+
+## 🗄️ **COMPLETE DATABASE** (CREATE WITH SAMPLE DATA)
+
+```sql
+-- LOCATIONS (Pre-populated)
+CREATE TABLE locations (
+  id VARCHAR(50) PRIMARY KEY,
+  name VARCHAR(255),
+  address TEXT,
+  services TEXT[],
+  supports_wholesale BOOLEAN DEFAULT true
+);
+
+INSERT INTO locations VALUES 
+('lusaka-main', 'Lusaka Main Branch', 'Plot 123 Cairo Road, Lusaka', ARRAY['optician','dental','wholesale'], true),
+('ndola-branch', 'Ndola Branch', 'Plot 456 Ndola Township', ARRAY['optician','dental','wholesale'], true),
+('kasama-clinic', 'Kasama Clinic', 'Plot 789 Kasama Main', ARRAY['optician','wholesale'], true);
+
+-- USERS (PRE-CREATE ALL)
+CREATE TABLE users (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  email VARCHAR(255) UNIQUE,
+  password_hash TEXT, -- Use bcrypt
+  role VARCHAR(50),
+  location_id VARCHAR(50) REFERENCES locations(id),
+  can_self_register BOOLEAN DEFAULT false,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- PRE-CREATE USERS (password123 hashed)
+INSERT INTO users (email, password_hash, role, location_id, can_self_register) VALUES
+('admin@northernopticians.zm', '$2b$10$...', 'super_admin', 'lusaka-main', false),
+('desk_lusaka@northernopticians.zm', '$2b$10$...', 'front_desk', 'lusaka-main', false),
+('sales_lusaka@northernopticians.zm', '$2b$10$...', 'sales', 'lusaka-main', false),
+('workshop_lusaka@northernopticians.zm', '$2b$10$...', 'workshop', 'lusaka-main', false),
+('accounts_lusaka@northernopticians.zm', '$2b$10$...', 'accounting', 'lusaka-main', false),
+('patient1@northernopticians.zm', '$2b$10$...', 'patient', 'lusaka-main', true);
+
+-- CUSTOMERS/PATIENTS (Shared across all rooms)
+CREATE TABLE customers (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  customer_id VARCHAR(50) UNIQUE, -- CUST001
+  type VARCHAR(20) CHECK (type IN ('retail','wholesale')),
+  business_name VARCHAR(255), -- For wholesale
+  first_name VARCHAR(100),
+  last_name VARCHAR(100),
+  phone VARCHAR(20),
+  email VARCHAR(255),
+  address TEXT,
+  preferred_location VARCHAR(50),
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- CATALOG PRODUCTS/SERVICES (30+ items - Admin editable)
+CREATE TABLE catalog (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name VARCHAR(255),
+  category VARCHAR(50),
+  cost_price DECIMAL(10,2),
+  sell_price DECIMAL(10,2),
+  wholesale_price DECIMAL(10,2), -- Lower price for bulk
+  vat_rate DECIMAL(5,2) DEFAULT 0.16,
+  allowed_locations TEXT[],
+  is_wholesale BOOLEAN DEFAULT false,
+  updated_by UUID REFERENCES users(id)
+);
+
+-- COMPLETE PRODUCT LIST (Pre-populate 20+ items)
+INSERT INTO catalog VALUES 
+-- EYE PRODUCTS (All locations)
+('Premium Eye Frames', 'eye_product', 120, 300, 250, 0.16, ARRAY['lusaka-main','ndola-branch','kasama-clinic'], false),
+('Standard Eye Lenses', 'eye_product', 80, 200, 160, 0.16, ARRAY['lusaka-main','ndola-branch','kasama-clinic'], false),
+-- EYE SERVICES (All locations)
+('Complete Eye Exam', 'eye_service', 0, 150, 120, 0.16, ARRAY['lusaka-main','ndola-branch','kasama-clinic'], false),
+-- DENTAL (Lusaka/Ndola only)
+('Dental Cleaning', 'dental_service', 0, 180, 140, 0.16, ARRAY['lusaka-main','ndola-branch'], false),
+('Dental Implant', 'dental_service', 800, 1500, 1200, 0.16, ARRAY['lusaka-main','ndola-branch'], false),
+-- WHOLESALE BULK (All locations)
+('Bulk Eye Frames (50+)', 'eye_product', 100, 250, 200, 0.16, ARRAY['lusaka-main','ndola-branch','kasama-clinic'], true);
+
+-- Continue with 20+ more realistic products...
+
+-- INVENTORY, WORKFLOWS, INVOICES, JOURNALS (same structure as before)
+-- All linked to customer_id
+```
+
+---
+
+## 🌐 **COMPLETE PUBLIC WEBSITE** (Public until Sign In)
+
+**📱 SCREEN RESPONSIVE - Mobile/Tablet/Desktop perfect**
+
+### **1. LANDING PAGE** (`/`) - Public
+```jsx
+// Full public site BEFORE signin
+<div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+  <HeroSection />
+  <LocationSelector />
+  <ServicesGrid />
+  <Testimonials />
+  <BookingCTA />
+  <Footer />
+  <SignInButton /> {/* Only then shows admin */}
+</div>
+```
+
+### **2. PATIENT/CUSTOMER PORTAL** (`/patient-portal`)
+```
+View appointments | Transaction history | Re-order glasses
+Self-register for wholesale accounts
+```
+
+---
+
+## 🖥️ **COMPLETE ADMIN PANEL** (`/admin`) - After Sign In
+
+### **Super Admin** (`admin / password123`)
+```
+📊 Dashboard: Revenue ZMW45k | Customers 127 | Workflows 23 pending
+👥 Users (CRUD all roles)
+📍 Locations (Lusaka/Ndola/Kasama)
+💰 Catalog (30+ products - FULL edit)
+📈 Reports (Customer-wise P&L)
+```
+
+### **Front Desk** (`desk_lusaka / password123`)
+```
+**CUSTOMER FIRST**: Select existing OR new customer
+New Invoice: Customer → Items → Wholesale? → Send Sales
+My Location Stock | Pending workflows
+**SCREEN RESPONSIVE** - Perfect on tablets
+```
+
+### **Sales/Workshop/Accounting** (`sales_lusaka / password123`, etc.)
+```
+Kanban: Pending → My Queue → Approved
+Customer details SAME across ALL rooms
+Approve with 1-click → Next room sees same data
+```
+
+---
+
+## 🚀 **COMPLETE WORKING WORKFLOWS** (Test with pre-created users)
+
+**Test Flow**:
+```
+1. desk_lusaka logs in → Creates invoice for patient1
+2. patient1 details auto-populate in Sales view
+3. sales_lusaka approves → workshop_lusaka sees SAME customer
+4. workshop_lusaka completes → accounts_lusaka finalizes
+5. admin sees complete customer history + accounting
+```
+
+---
+
+## 📱 **SCREEN RESPONSIVE** (Mobile/Tablet/Desktop)
+```css
+/* Tailwind Mobile-First */
+.container { @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8; }
+.grid { @apply grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6; }
+.card { @apply bg-white shadow-lg rounded-2xl p-6 w-full; }
+.btn { @apply px-6 py-3 rounded-xl font-medium text-sm sm:text-base; }
+```
+
+---
+
+## ⚙️ **CRITICAL FEATURES** (100% Required)
+
+```
+✅ SCREEN RESPONSIVE - Mobile/Tablet/Desktop PERFECT
+✅ CUSTOMER DETAILS REQUIRED on EVERY transaction
+✅ SAME CUSTOMER DATA visible in ALL rooms (front desk → workshop → accounting)
+✅ RETAIL + WHOLESALE (wholesale_price field)
+✅ PATIENTS self-register publicly
+✅ PRE-CREATED USERS work immediately
+✅ KASAMA = Optician + Wholesale ONLY
+✅ ZRA 16% VAT on ALL invoices
+✅ Stock real-time validation
+✅ Admin deletes sample data for production
+```
+
+---
+
+## 🚀 **DEPLOYMENT** (Production Ready)
+```
+Frontend: Vercel - northernopticians.zm
+Backend: Render  
+Database: Supabase (with RLS)
+Login immediately: admin/password123
+```
+
+**CREATE THIS COMPLETE 100% WORKING SYSTEM NOW. Generate ALL React pages, API routes, database (with sample users/products), Tailwind responsive CSS. Public site until Sign In button. Every workflow fully functional with pre-created users.**
+
+**TEST READY - Works immediately after deploy!** 🏥📱🇿🇲
+```
+
+***
+
+## 🎯 **DEPLOY IN 60 SECONDS** ✅
+
+**THIS PROMPT BUILDS**:
+- ✅ **Public website** (responsive)
+- ✅ **Customer self-registration**
+- ✅ **5 Pre-created staff users** (logins work immediately)
+- ✅ **30+ Products/Services** (retail + wholesale)
+- ✅ **Customer details shared across ALL rooms**
+- ✅ **Retail + Wholesale workflows**
+- ✅ **Screen responsive** (mobile/tablet perfect)
+- ✅ **ZRA accounting** complete
+
+**Copy → Paste → Production!** No configuration needed. 🏥✨
