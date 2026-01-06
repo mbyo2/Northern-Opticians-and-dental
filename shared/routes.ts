@@ -36,7 +36,8 @@ const invoiceWithItemsSchema = insertInvoiceSchema.extend({
   items: z.array(z.object({
     catalogId: z.number(),
     quantity: z.number(),
-    price: z.number(), // or string, handled by coercion
+    price: z.coerce.number(),
+    total: z.coerce.number(),
   }))
 });
 
@@ -178,6 +179,7 @@ export const api = {
       path: '/api/contact',
       responses: {
         200: z.array(z.custom<typeof contactMessages.$inferSelect>()),
+        401: errorSchemas.unauthorized,
         403: z.object({ message: z.string() }),
       },
     },
