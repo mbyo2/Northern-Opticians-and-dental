@@ -161,8 +161,6 @@ export async function registerRoutes(
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
     try {
       const { items, ...invoiceData } = req.body;
-      // Parse with schema including items if needed, mostly handled by frontend sending correct struct
-      // Simple manual total calculation or trust frontend? Trust frontend for speed, verify later
       const invoiceNum = `INV-${Date.now()}`;
       const user = req.user as any;
       
@@ -181,6 +179,47 @@ export async function registerRoutes(
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
     const updated = await storage.updateInvoiceStatus(Number(req.params.id), req.body.status);
     res.json(updated);
+  });
+
+  // Accounting: Expenses
+  app.get("/api/expenses", async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const expenses = await storage.getExpenses();
+    res.json(expenses);
+  });
+
+  app.post("/api/expenses", async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    try {
+      const user = req.user as any;
+      const expense = await storage.createExpense({ ...req.body, userId: user.id });
+      res.status(201).json(expense);
+    } catch (err) {
+      res.status(500).json({ message: "Failed to create expense" });
+    }
+  });
+
+  app.patch("/api/expenses/:id/status", async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const updated = await storage.updateExpenseStatus(Number(req.params.id), req.body.status);
+    res.json(updated);
+  });
+
+  // Accounting: Payments
+  app.get("/api/payments", async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const payments = await storage.getPayments();
+    res.json(payments);
+  });
+
+  app.post("/api/payments", async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    try {
+      const payment = await storage.createPayment(req.body);
+      res.status(201).json(payment);
+    } catch (err) {
+      res.status(500).json({ message: "Failed to create payment" });
+    }
   });
 
   // Locations

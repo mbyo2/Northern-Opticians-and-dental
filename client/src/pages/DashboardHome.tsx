@@ -7,7 +7,8 @@ import {
   Users, 
   ShoppingCart, 
   Activity,
-  ArrowUpRight 
+  ArrowUpRight,
+  Receipt
 } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
 

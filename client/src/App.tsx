@@ -13,6 +13,7 @@ import DashboardHome from "@/pages/DashboardHome";
 import CustomersPage from "@/pages/CustomersPage";
 import InvoicesPage from "@/pages/InvoicesPage";
 import CatalogPage from "@/pages/CatalogPage";
+import AccountingPage from "@/pages/AccountingPage";
 
 function ProtectedRoute({ component: Component, ...rest }: { component: React.ComponentType }) {
   const { user, isLoading } = useAuth();
@@ -51,8 +52,10 @@ function Router() {
       <Route path="/dashboard/catalog">
         {() => <ProtectedRoute component={CatalogPage} />}
       </Route>
+      <Route path="/dashboard/accounting">
+        {() => <ProtectedRoute component={AccountingPage} />}
+      </Route>
       <Route path="/dashboard/workshop">
-         {/* Reusing InvoicesPage but defaulting to filtered view in real app, here just redirecting or reusing */}
          {() => <ProtectedRoute component={InvoicesPage} />}
       </Route>
 
