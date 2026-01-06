@@ -5,12 +5,14 @@ import {
   insertCatalogSchema, 
   insertInvoiceSchema,
   insertInvoiceItemSchema,
+  insertContactMessageSchema,
   users,
   customers,
   catalog,
   invoices,
   invoiceItems,
-  locations
+  locations,
+  contactMessages
 } from './schema';
 
 export const errorSchemas = {
