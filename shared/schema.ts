@@ -123,6 +123,29 @@ export const contactMessages = pgTable("contact_messages", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// === ACCOUNTING: EXPENSES ===
+export const expenses = pgTable("expenses", {
+  id: serial("id").primaryKey(),
+  description: text("description").notNull(),
+  amount: decimal("amount").notNull(),
+  category: text("category").notNull(), // 'utilities', 'rent', 'salaries', 'inventory', 'other'
+  locationId: text("location_id").references(() => locations.id).notNull(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  date: timestamp("date").defaultNow().notNull(),
+  status: text("status").notNull(), // 'pending', 'approved', 'paid'
+});
+
+// === ACCOUNTING: PAYMENTS ===
+export const payments = pgTable("payments", {
+  id: serial("id").primaryKey(),
+  invoiceId: integer("invoice_id").references(() => invoices.id),
+  expenseId: integer("expense_id").references(() => expenses.id),
+  amount: decimal("amount").notNull(),
+  method: text("method").notNull(), // 'cash', 'bank_transfer', 'check', 'mobile_money'
+  reference: text("reference"),
+  date: timestamp("date").defaultNow().notNull(),
+});
+
 // === ZOD SCHEMAS ===
 export const insertLocationSchema = createInsertSchema(locations);
 export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true });
@@ -131,6 +154,8 @@ export const insertCatalogSchema = createInsertSchema(catalog).omit({ id: true }
 export const insertInvoiceSchema = createInsertSchema(invoices).omit({ id: true, invoiceNumber: true, createdAt: true });
 export const insertInvoiceItemSchema = createInsertSchema(invoiceItems).omit({ id: true });
 export const insertContactMessageSchema = createInsertSchema(contactMessages).omit({ id: true, createdAt: true });
+export const insertExpenseSchema = createInsertSchema(expenses).omit({ id: true, date: true });
+export const insertPaymentSchema = createInsertSchema(payments).omit({ id: true, date: true });
 
 // === TYPES ===
 export type Location = typeof locations.$inferSelect;
@@ -140,6 +165,8 @@ export type CatalogItem = typeof catalog.$inferSelect;
 export type Invoice = typeof invoices.$inferSelect;
 export type InvoiceItem = typeof invoiceItems.$inferSelect;
 export type ContactMessage = typeof contactMessages.$inferSelect;
+export type Expense = typeof expenses.$inferSelect;
+export type Payment = typeof payments.$inferSelect;
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
@@ -147,5 +174,7 @@ export type InsertCatalog = z.infer<typeof insertCatalogSchema>;
 export type InsertInvoice = z.infer<typeof insertInvoiceSchema>;
 export type InsertInvoiceItem = z.infer<typeof insertInvoiceItemSchema>;
 export type InsertContactMessage = z.infer<typeof insertContactMessageSchema>;
+export type InsertExpense = z.infer<typeof insertExpenseSchema>;
+export type InsertPayment = z.infer<typeof insertPaymentSchema>;
 
 export type LoginRequest = { username: string; password: string };
