@@ -1,4 +1,4 @@
-import { DashboardLayout } from "@/components/Layout";
+import { Layout } from "@/components/Layout";
 import { useAuth } from "@/hooks/use-auth";
 import { useInvoices } from "@/hooks/use-invoices";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,7 +8,8 @@ import {
   ShoppingCart, 
   Activity,
   ArrowUpRight,
-  Receipt
+  Receipt,
+  FileText
 } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
 
@@ -22,7 +23,7 @@ export default function DashboardHome() {
   const completedInvoices = invoices?.filter(inv => inv.status === 'completed').length || 0;
 
   return (
-    <DashboardLayout>
+    <Layout>
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl font-bold text-slate-900">Dashboard</h1>
         <p className="text-slate-500">Welcome back, {user?.name}. Here's what's happening today.</p>
@@ -121,6 +122,6 @@ export default function DashboardHome() {
           </CardContent>
         </Card>
       </div>
-    </DashboardLayout>
+    </Layout>
   );
 }

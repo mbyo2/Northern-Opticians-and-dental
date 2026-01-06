@@ -1,4 +1,4 @@
-import { DashboardLayout } from "@/components/Layout";
+import { Layout } from "@/components/Layout";
 import { useCatalog, useCreateCatalogItem } from "@/hooks/use-catalog";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,7 @@ export default function CatalogPage() {
   const [open, setOpen] = useState(false);
 
   return (
-    <DashboardLayout>
+    <Layout>
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
         <div>
           <h1 className="text-3xl font-bold text-slate-900">Product Catalog</h1>
@@ -58,7 +58,7 @@ export default function CatalogPage() {
           </table>
         </div>
       </div>
-    </DashboardLayout>
+    </Layout>
   );
 }
 

@@ -1,4 +1,4 @@
-import { DashboardLayout } from "@/components/Layout";
+import { Layout } from "@/components/Layout";
 import { useCustomers, useCreateCustomer } from "@/hooks/use-customers";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,7 @@ export default function CustomersPage() {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <DashboardLayout>
+    <Layout>
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold text-slate-900">Patients & Customers</h1>
@@ -75,7 +75,7 @@ export default function CustomersPage() {
           </div>
         )}
       </div>
-    </DashboardLayout>
+    </Layout>
   );
 }
 

@@ -19,7 +19,7 @@ interface LayoutProps {
   children: React.ReactNode;
 }
 
-export function DashboardLayout({ children }: LayoutProps) {
+export function Layout({ children }: LayoutProps) {
   const { user, logout } = useAuth();
   const [location] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);

@@ -1,4 +1,4 @@
-import { DashboardLayout } from "@/components/Layout";
+import { Layout } from "@/components/Layout";
 import { useInvoices, useCreateInvoice, useUpdateInvoiceStatus } from "@/hooks/use-invoices";
 import { useCustomers } from "@/hooks/use-customers";
 import { useCatalog } from "@/hooks/use-catalog";
@@ -29,7 +29,7 @@ export default function InvoicesPage() {
   };
 
   return (
-    <DashboardLayout>
+    <Layout>
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold text-slate-900">Invoices & Sales</h1>
@@ -106,7 +106,7 @@ export default function InvoicesPage() {
           ))
         )}
       </div>
-    </DashboardLayout>
+    </Layout>
   );
 }
 
