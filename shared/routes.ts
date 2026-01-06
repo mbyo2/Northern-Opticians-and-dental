@@ -179,8 +179,8 @@ export const api = {
       path: '/api/contact',
       responses: {
         200: z.array(z.custom<typeof contactMessages.$inferSelect>()),
-        401: errorSchemas.unauthorized,
         403: z.object({ message: z.string() }),
+        401: errorSchemas.unauthorized,
       },
     },
   },
