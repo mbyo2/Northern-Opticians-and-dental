@@ -4,21 +4,25 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Form, FormControl,FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertExpenseSchema, type Expense } from "@shared/schema";
+import { insertExpenseSchema, type Expense, type Payment } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Plus, Receipt, CreditCard } from "lucide-react";
+import { Loader2, Plus, Receipt, CreditCard, ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function AccountingPage() {
   const { toast } = useToast();
   const { data: expenses, isLoading: loadingExpenses } = useQuery<Expense[]>({
     queryKey: ["/api/expenses"],
+  });
+
+  const { data: payments, isLoading: loadingPayments } = useQuery<Payment[]>({
+    queryKey: ["/api/payments"],
   });
 
   const expenseMutation = useMutation({
@@ -36,18 +40,24 @@ export default function AccountingPage() {
     resolver: zodResolver(insertExpenseSchema),
     defaultValues: {
       description: "",
-      amount: "",
+      amount: "0",
       category: "other",
       locationId: "lusaka-main",
       status: "pending",
     },
   });
 
+  const totalExpenses = expenses?.reduce((sum, e) => sum + Number(e.amount), 0) || 0;
+  const totalRevenue = payments?.reduce((sum, p) => sum + Number(p.amount), 0) || 0;
+
   return (
     <Layout>
       <div className="p-8 space-y-8">
         <div className="flex justify-between items-center">
-          <h1 className="text-3xl font-bold">Accounting & Finance</h1>
+          <div>
+            <h1 className="text-3xl font-bold">Accounting & Finance</h1>
+            <p className="text-muted-foreground">Manage cash flow, expenses and financial reports.</p>
+          </div>
           <Dialog>
             <DialogTrigger asChild>
               <Button data-testid="button-add-expense">
@@ -119,17 +129,51 @@ export default function AccountingPage() {
           </Dialog>
         </div>
 
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">Total Revenue</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold flex items-center gap-2">
+                <ArrowUpRight className="text-emerald-500 w-5 h-5" />
+                K{totalRevenue.toLocaleString()}
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">Total Expenses</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold flex items-center gap-2">
+                <ArrowDownRight className="text-red-500 w-5 h-5" />
+                K{totalExpenses.toLocaleString()}
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">Net Income</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className={`text-2xl font-bold ${(totalRevenue - totalExpenses) >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                K{(totalRevenue - totalExpenses).toLocaleString()}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
         <Tabs defaultValue="expenses">
           <TabsList>
             <TabsTrigger value="expenses">Expenses</TabsTrigger>
             <TabsTrigger value="payments">Payments</TabsTrigger>
-            <TabsTrigger value="reports">Financial Reports</TabsTrigger>
           </TabsList>
 
           <TabsContent value="expenses" className="space-y-4">
             <Card>
               <CardHeader>
-                <CardTitle>Expense Tracker</CardTitle>
+                <CardTitle>Recent Expenses</CardTitle>
               </CardHeader>
               <CardContent>
                 {loadingExpenses ? (
@@ -151,8 +195,15 @@ export default function AccountingPage() {
                           <TableCell>{new Date(expense.date).toLocaleDateString()}</TableCell>
                           <TableCell>{expense.description}</TableCell>
                           <TableCell className="capitalize">{expense.category}</TableCell>
-                          <TableCell className="text-right font-mono">K{expense.amount}</TableCell>
-                          <TableCell className="capitalize">{expense.status}</TableCell>
+                          <TableCell className="text-right font-mono font-semibold">K{Number(expense.amount).toFixed(2)}</TableCell>
+                          <TableCell>
+                            <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                              expense.status === 'paid' ? 'bg-emerald-100 text-emerald-700' : 
+                              expense.status === 'pending' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-700'
+                            }`}>
+                              {expense.status}
+                            </span>
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -162,20 +213,36 @@ export default function AccountingPage() {
             </Card>
           </TabsContent>
           
-          <TabsContent value="payments">
+          <TabsContent value="payments" className="space-y-4">
             <Card>
-              <CardContent className="p-12 text-center text-muted-foreground">
-                <CreditCard className="w-12 h-12 mx-auto mb-4 opacity-20" />
-                <p>Payment tracking module coming soon.</p>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="reports">
-            <Card>
-              <CardContent className="p-12 text-center text-muted-foreground">
-                <Receipt className="w-12 h-12 mx-auto mb-4 opacity-20" />
-                <p>Financial reporting module coming soon.</p>
+              <CardHeader>
+                <CardTitle>Recent Payments</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {loadingPayments ? (
+                  <div className="flex justify-center p-8"><Loader2 className="animate-spin" /></div>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Date</TableHead>
+                        <TableHead>Method</TableHead>
+                        <TableHead>Reference</TableHead>
+                        <TableHead className="text-right">Amount</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {payments?.map((payment) => (
+                        <TableRow key={payment.id}>
+                          <TableCell>{new Date(payment.date).toLocaleDateString()}</TableCell>
+                          <TableCell className="capitalize">{payment.method.replace('_', ' ')}</TableCell>
+                          <TableCell>{payment.reference || '-'}</TableCell>
+                          <TableCell className="text-right font-mono font-semibold text-emerald-600">K{Number(payment.amount).toFixed(2)}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
               </CardContent>
             </Card>
           </TabsContent>

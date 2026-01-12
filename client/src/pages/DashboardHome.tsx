@@ -9,7 +9,9 @@ import {
   Activity,
   ArrowUpRight,
   Receipt,
-  FileText
+  FileText,
+  Clock,
+  AlertCircle
 } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
 
@@ -17,110 +19,98 @@ export default function DashboardHome() {
   const { user } = useAuth();
   const { data: invoices, isLoading } = useInvoices();
 
-  // Simple Analytics Calculation
   const totalRevenue = invoices?.reduce((sum, inv) => sum + Number(inv.totalAmount), 0) || 0;
-  const pendingInvoices = invoices?.filter(inv => inv.status === 'pending_workshop').length || 0;
-  const completedInvoices = invoices?.filter(inv => inv.status === 'completed').length || 0;
+  const pendingWorkshop = invoices?.filter(inv => inv.status === 'pending_workshop').length || 0;
+  
+  const stats = [
+    { label: "Total Patients", value: "1,284", icon: Users, color: "text-blue-600", bg: "bg-blue-50" },
+    { label: "Active Invoices", value: invoices?.length.toString() || "0", icon: FileText, color: "text-amber-600", bg: "bg-amber-50" },
+    { label: "Workshop Jobs", value: pendingWorkshop.toString(), icon: ShoppingCart, color: "text-purple-600", bg: "bg-purple-50" },
+    { label: "Total Revenue", value: `$${totalRevenue.toLocaleString()}`, icon: DollarSign, color: "text-emerald-600", bg: "bg-emerald-50" },
+  ];
 
   return (
     <Layout>
-      <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold text-slate-900">Dashboard</h1>
-        <p className="text-slate-500">Welcome back, {user?.name}. Here's what's happening today.</p>
-      </div>
+      <div className="space-y-8">
+        <div>
+          <h1 className="text-3xl font-bold text-slate-900">Welcome back, {user?.name}</h1>
+          <p className="text-slate-500 mt-1">Here's what's happening at {user?.locationId?.replace('-', ' ')} today.</p>
+        </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card className="card-hover">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Total Revenue</CardTitle>
-            <DollarSign className="h-4 w-4 text-emerald-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-slate-900">${totalRevenue.toLocaleString()}</div>
-            <p className="text-xs text-emerald-600 flex items-center mt-1">
-              <ArrowUpRight className="w-3 h-3 mr-1" />
-              +20.1% from last month
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="card-hover">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Pending Jobs</CardTitle>
-            <Activity className="h-4 w-4 text-blue-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-slate-900">{pendingInvoices}</div>
-            <p className="text-xs text-slate-500 mt-1">In Workshop queue</p>
-          </CardContent>
-        </Card>
-
-        <Card className="card-hover">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Completed Jobs</CardTitle>
-            <ShoppingCart className="h-4 w-4 text-purple-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-slate-900">{completedInvoices}</div>
-            <p className="text-xs text-slate-500 mt-1">Ready for pickup</p>
-          </CardContent>
-        </Card>
-
-        <Card className="card-hover">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Active Patients</CardTitle>
-            <Users className="h-4 w-4 text-orange-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-slate-900">243</div>
-            <p className="text-xs text-slate-500 mt-1">Across all branches</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Recent Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <Card className="col-span-1 shadow-sm border-slate-200">
-          <CardHeader>
-            <CardTitle>Recent Invoices</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {isLoading ? (
-                <div className="text-center py-4 text-slate-500">Loading...</div>
-              ) : invoices?.slice(0, 5).map((inv) => (
-                <div key={inv.id} className="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-100 hover:bg-slate-100 transition-colors">
-                  <div className="flex flex-col">
-                    <span className="font-medium text-slate-900">
-                      {inv.customer?.firstName} {inv.customer?.lastName}
-                    </span>
-                    <span className="text-xs text-slate-500">{inv.invoiceNumber}</span>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {stats.map((stat) => (
+            <Card key={stat.label} className="border-none shadow-sm overflow-hidden hover:shadow-md transition-shadow">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-slate-500">{stat.label}</p>
+                    <h3 className="text-2xl font-bold text-slate-900 mt-1">{stat.value}</h3>
                   </div>
-                  <div className="flex items-center gap-4">
-                    <StatusBadge status={inv.status} />
-                    <span className="font-semibold text-slate-900 w-20 text-right">
-                      ${Number(inv.totalAmount).toLocaleString()}
-                    </span>
+                  <div className={`${stat.bg} p-3 rounded-2xl`}>
+                    <stat.icon className={`w-6 h-6 ${stat.color}`} />
                   </div>
                 </div>
-              ))}
-              {invoices?.length === 0 && (
-                <div className="text-center py-8 text-slate-400">No recent activity</div>
-              )}
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <Card className="shadow-sm border-slate-200">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Clock className="w-5 h-5 text-primary" />
+                Recent Invoices
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {isLoading ? (
+                  <div className="text-center py-4 text-slate-500">Loading...</div>
+                ) : invoices?.slice(0, 5).map((inv) => (
+                  <div key={inv.id} className="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-100 hover:bg-slate-100 transition-colors">
+                    <div className="flex flex-col">
+                      <span className="font-medium text-slate-900">
+                        {inv.customer?.firstName} {inv.customer?.lastName}
+                      </span>
+                      <span className="text-xs text-slate-500">{inv.invoiceNumber}</span>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <StatusBadge status={inv.status} />
+                      <span className="font-semibold text-slate-900 w-20 text-right">
+                        ${Number(inv.totalAmount).toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+                {invoices?.length === 0 && (
+                  <div className="text-center py-8 text-slate-400">No recent activity</div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+          
+          <Card className="border-none shadow-sm bg-primary text-white overflow-hidden relative">
+            <div className="absolute top-0 right-0 p-8 opacity-10">
+              <AlertCircle className="w-32 h-32" />
             </div>
-          </CardContent>
-        </Card>
-        
-        {/* Placeholder for Chart */}
-        <Card className="col-span-1 shadow-sm border-slate-200">
-          <CardHeader>
-            <CardTitle>Revenue Overview</CardTitle>
-          </CardHeader>
-          <CardContent className="h-[300px] flex items-center justify-center bg-slate-50 rounded-lg m-6 border border-dashed border-slate-200">
-            <p className="text-slate-400">Revenue Chart Visualization</p>
-          </CardContent>
-        </Card>
+            <CardHeader>
+              <CardTitle>System Alerts</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="bg-white/10 rounded-xl p-4 backdrop-blur-sm border border-white/10">
+                  <p className="text-sm font-medium">Low Stock Alert</p>
+                  <p className="text-xs opacity-80 mt-1">Check Premium Eye Frames inventory.</p>
+                </div>
+                <div className="bg-white/10 rounded-xl p-4 backdrop-blur-sm border border-white/10">
+                  <p className="text-sm font-medium">Pending Approvals</p>
+                  <p className="text-xs opacity-80 mt-1">{invoices?.filter(i => i.status === 'pending_sales').length || 0} invoices awaiting sales approval.</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </Layout>
   );
