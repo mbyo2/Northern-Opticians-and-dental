@@ -61,6 +61,7 @@ export const catalog = pgTable("catalog", {
   category: text("category").notNull(), // 'eye_product', 'eye_service', 'dental_service'
   costPrice: decimal("cost_price").notNull(),
   sellPrice: decimal("sell_price").notNull(),
+  stockQuantity: integer("stock_quantity").notNull().default(0),
   wholesalePrice: decimal("wholesale_price"),
   vatRate: decimal("vat_rate").default("0.16").notNull(),
   allowedLocations: text("allowed_locations").array(),
