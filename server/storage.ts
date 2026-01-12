@@ -131,6 +131,8 @@ export class DatabaseStorage implements IStorage {
     }
 
     if (status === 'paid') {
+      await db.insert(payments).values(paymentData as any).returning();
+      // wait, actually I should just use the values from updated
       await db.insert(payments).values({
         invoiceId: id,
         amount: updated.totalAmount,

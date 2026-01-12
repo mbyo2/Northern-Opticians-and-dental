@@ -1,9 +1,44 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Eye, CheckCircle2, MapPin, Clock } from "lucide-react";
+import { Eye, CheckCircle2, MapPin, Clock, Send, Loader2 } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { insertContactMessageSchema } from "@shared/schema";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 export default function LandingPage() {
+  const { toast } = useToast();
+  
+  const contactMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const res = await apiRequest("POST", "/api/contact/submit", data);
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Message Sent", description: "We'll get back to you shortly." });
+      form.reset();
+    },
+    onError: () => {
+      toast({ variant: "destructive", title: "Error", description: "Failed to send message. Please try again." });
+    }
+  });
+
+  const form = useForm({
+    resolver: zodResolver(insertContactMessageSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      subject: "General Inquiry",
+      message: ""
+    }
+  });
+
   return (
     <div className="min-h-screen bg-white">
       {/* Navigation */}
@@ -18,7 +53,7 @@ export default function LandingPage() {
           <div className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
             <a href="#services" className="hover:text-primary transition-colors">Services</a>
             <a href="#locations" className="hover:text-primary transition-colors">Locations</a>
-            <a href="#about" className="hover:text-primary transition-colors">About Us</a>
+            <a href="#contact" className="hover:text-primary transition-colors">Contact</a>
           </div>
           <Link href="/auth">
             <Button className="bg-primary hover:bg-blue-700 text-white rounded-full px-6 shadow-lg shadow-blue-500/20">
@@ -35,7 +70,7 @@ export default function LandingPage() {
         <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-cyan-100/50 rounded-full blur-3xl -z-10" />
 
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-          <div className="space-y-6 fade-in">
+          <div className="space-y-6">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-100 text-blue-600 text-sm font-medium">
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
@@ -52,27 +87,27 @@ export default function LandingPage() {
               We combine advanced technology with compassionate care.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 pt-4">
-              <Button size="lg" className="h-12 px-8 rounded-full text-lg bg-slate-900 hover:bg-slate-800 shadow-xl">
-                Book Appointment
-              </Button>
-              <Button size="lg" variant="outline" className="h-12 px-8 rounded-full text-lg border-2">
-                Our Locations
-              </Button>
+              <a href="#contact">
+                <Button size="lg" className="h-12 px-8 rounded-full text-lg bg-slate-900 hover:bg-slate-800 shadow-xl w-full sm:w-auto">
+                  Book Appointment
+                </Button>
+              </a>
+              <a href="#locations">
+                <Button size="lg" variant="outline" className="h-12 px-8 rounded-full text-lg border-2 w-full sm:w-auto">
+                  Our Locations
+                </Button>
+              </a>
             </div>
           </div>
 
-          <div className="relative fade-in delay-100 lg:block hidden">
-             {/* Abstract medical/eye care representation */}
+          <div className="relative lg:block hidden">
              <div className="relative w-full aspect-square rounded-[3rem] overflow-hidden shadow-2xl bg-gradient-to-br from-slate-100 to-white border-8 border-white">
-                {/* Stock image replacement - Clinical setting */}
-                {/* clinical eye exam close up professional lighting */}
                 <img 
                   src="https://images.unsplash.com/photo-1579684385127-1ef15d508118?w=800&q=80"
                   alt="Eye Examination" 
                   className="w-full h-full object-cover"
                 />
              </div>
-             {/* Floating card */}
              <div className="absolute -bottom-6 -left-6 bg-white p-6 rounded-2xl shadow-xl border border-slate-100 max-w-xs">
                 <div className="flex items-center gap-4 mb-2">
                   <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-600">
@@ -116,26 +151,85 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Locations */}
-      <section id="locations" className="py-20">
+      {/* Contact Section */}
+      <section id="contact" className="py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
             <div>
-              <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-6">Visit Us Near You</h2>
+              <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-6">Book an Appointment</h2>
               <p className="text-slate-600 mb-8 text-lg">
-                With locations in Lusaka, Ndola, and Kasama, expert care is always within reach.
+                Fill out the form below and our team will contact you to schedule your visit at the nearest branch.
               </p>
-              <div className="space-y-4">
-                <LocationRow city="Lusaka" address="Cairo Road, Main Branch" />
-                <LocationRow city="Ndola" address="President Avenue" />
-                <LocationRow city="Kasama" address="Town Centre" />
-              </div>
+              
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit((data) => contactMutation.mutate(data))} className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Full Name</FormLabel>
+                          <FormControl><Input placeholder="John Doe" {...field} /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="email"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Email Address</FormLabel>
+                          <FormControl><Input placeholder="john@example.com" {...field} /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  <FormField
+                    control={form.control}
+                    name="subject"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Subject</FormLabel>
+                        <FormControl><Input {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="message"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Message / Preferred Service</FormLabel>
+                        <FormControl><Textarea rows={4} placeholder="Tell us how we can help..." {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <Button type="submit" className="w-full bg-primary hover:bg-blue-700" disabled={contactMutation.isPending}>
+                    {contactMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Send className="w-4 h-4 mr-2" />}
+                    Send Request
+                  </Button>
+                </form>
+              </Form>
             </div>
-            <div className="h-[400px] bg-slate-100 rounded-3xl overflow-hidden relative">
-              {/* map graphic abstract */}
-              <div className="absolute inset-0 bg-slate-200 flex items-center justify-center">
-                <MapPin className="w-16 h-16 text-slate-300" />
-                <span className="sr-only">Map Placeholder</span>
+
+            <div className="space-y-8">
+              <div>
+                <h3 className="text-2xl font-bold text-slate-900 mb-6">Our Locations</h3>
+                <div className="space-y-4">
+                  <LocationRow city="Lusaka" address="Cairo Road, Main Branch" />
+                  <LocationRow city="Ndola" address="President Avenue" />
+                  <LocationRow city="Kasama" address="Town Centre" />
+                </div>
+              </div>
+              <div className="h-[300px] bg-slate-100 rounded-3xl overflow-hidden relative">
+                <div className="absolute inset-0 bg-slate-200 flex items-center justify-center">
+                  <MapPin className="w-16 h-16 text-slate-300" />
+                </div>
               </div>
             </div>
           </div>
