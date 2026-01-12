@@ -1,10 +1,11 @@
-import { type User, type InsertUser, type Customer, type InsertCustomer, type CatalogItem, type InsertCatalog, type Invoice, type InsertInvoice, type InvoiceItem, type InsertInvoiceItem, type Location, type ContactMessage, type InsertContactMessage, users, customers, catalog, invoices, invoiceItems, locations, contactMessages } from "@shared/schema";
+import { type User, type InsertUser, type Customer, type InsertCustomer, type CatalogItem, type InsertCatalog, type Invoice, type InsertInvoice, type InvoiceItem, type InsertInvoiceItem, type Location, type ContactMessage, type InsertContactMessage, type Expense, type InsertExpense, type Payment, type InsertPayment, users, customers, catalog, invoices, invoiceItems, locations, contactMessages, expenses, payments } from "@shared/schema";
 import { eq, desc } from "drizzle-orm";
 import { db } from "./db";
 
 export interface IStorage {
   // Users
   getUser(id: number): Promise<User | undefined>;
+  getUsers(): Promise<User[]>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   
@@ -19,7 +20,7 @@ export interface IStorage {
   createCatalogItem(item: InsertCatalog): Promise<CatalogItem>;
 
   // Invoices
-  getInvoices(): Promise<(Invoice & { customer: Customer, items: InvoiceItem[] })[]>;
+  getInvoices(): Promise<(Invoice & { customer: Customer, items: (InvoiceItem & { catalogItem: CatalogItem })[] })[]>;
   createInvoice(invoice: InsertInvoice, items: InsertInvoiceItem[]): Promise<Invoice>;
   updateInvoiceStatus(id: number, status: string): Promise<Invoice>;
   
@@ -30,12 +31,25 @@ export interface IStorage {
   // Contact Messages
   createContactMessage(message: InsertContactMessage): Promise<ContactMessage>;
   getContactMessages(): Promise<ContactMessage[]>;
+
+  // Expenses
+  getExpenses(): Promise<Expense[]>;
+  createExpense(expense: InsertExpense): Promise<Expense>;
+  updateExpenseStatus(id: number, status: string): Promise<Expense>;
+
+  // Payments
+  getPayments(): Promise<Payment[]>;
+  createPayment(payment: InsertPayment): Promise<Payment>;
 }
 
 export class DatabaseStorage implements IStorage {
   async getUser(id: number): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
     return user;
+  }
+
+  async getUsers(): Promise<User[]> {
+    return await db.select().from(users);
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
@@ -76,13 +90,18 @@ export class DatabaseStorage implements IStorage {
     return newItem;
   }
 
-  async getInvoices(): Promise<(Invoice & { customer: Customer, items: InvoiceItem[] })[]> {
+  async getInvoices(): Promise<(Invoice & { customer: Customer, items: (InvoiceItem & { catalogItem: CatalogItem })[] })[]> {
     const allInvoices = await db.select().from(invoices).orderBy(desc(invoices.createdAt));
     const results = [];
     for (const invoice of allInvoices) {
       const [customer] = await db.select().from(customers).where(eq(customers.id, invoice.customerId));
       const items = await db.select().from(invoiceItems).where(eq(invoiceItems.invoiceId, invoice.id));
-      results.push({ ...invoice, customer, items });
+      const itemsWithCatalog = [];
+      for (const item of items) {
+        const [catalogItem] = await db.select().from(catalog).where(eq(catalog.id, item.catalogId));
+        itemsWithCatalog.push({ ...item, catalogItem });
+      }
+      results.push({ ...invoice, customer, items: itemsWithCatalog });
     }
     return results;
   }

@@ -228,7 +228,7 @@ export async function registerRoutes(
     const user = req.user as any;
     if (user.role !== 'super_admin') return res.status(403).json({ message: "Forbidden" });
     
-    const allUsers = await db.select().from(users);
+    const allUsers = await storage.getUsers();
     res.json(allUsers);
   });
   

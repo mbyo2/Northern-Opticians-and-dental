@@ -123,6 +123,7 @@ export default function InvoicesPage() {
               <SelectItem value="pending_sales">Pending Sales</SelectItem>
               <SelectItem value="pending_workshop">Pending Workshop</SelectItem>
               <SelectItem value="completed">Completed</SelectItem>
+              <SelectItem value="paid">Paid</SelectItem>
             </SelectContent>
           </Select>
           <CreateInvoiceDialog />
@@ -227,12 +228,12 @@ function CreateInvoiceDialog() {
   const { mutate, isPending } = useCreateInvoice();
   
   const [selectedCustomer, setSelectedCustomer] = useState<string>("");
-  const [items, setItems] = useState<Array<{ catalogId: number, quantity: number, price: number }>>([]);
+  const [items, setItems] = useState<Array<{ catalogId: number, quantity: number, price: number, total: number }>>([]);
 
   const addItem = (catalogId: string) => {
     const product = catalog?.find(c => c.id === parseInt(catalogId));
     if (!product) return;
-    setItems([...items, { catalogId: product.id, quantity: 1, price: Number(product.sellPrice) }]);
+    setItems([...items, { catalogId: product.id, quantity: 1, price: Number(product.sellPrice), total: Number(product.sellPrice) }]);
   };
 
   const removeItem = (index: number) => {
@@ -250,8 +251,8 @@ function CreateInvoiceDialog() {
       locationId: user.locationId,
       userId: user.id,
       status: "draft",
-      totalAmount: total + vat,
-      vatAmount: vat,
+      totalAmount: (total + vat).toString(),
+      vatAmount: vat.toString(),
       items: items
     }, {
       onSuccess: () => {
