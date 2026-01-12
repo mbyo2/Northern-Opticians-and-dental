@@ -14,6 +14,7 @@ import CustomersPage from "@/pages/CustomersPage";
 import InvoicesPage from "@/pages/InvoicesPage";
 import CatalogPage from "@/pages/CatalogPage";
 import AccountingPage from "@/pages/AccountingPage";
+import UserManagementPage from "@/pages/UserManagementPage";
 
 function ProtectedRoute({ component: Component, ...rest }: { component: React.ComponentType }) {
   const { user, isLoading } = useAuth();
@@ -54,6 +55,9 @@ function Router() {
       </Route>
       <Route path="/dashboard/accounting">
         {() => <ProtectedRoute component={AccountingPage} />}
+      </Route>
+      <Route path="/dashboard/users">
+        {() => <ProtectedRoute component={UserManagementPage} />}
       </Route>
       <Route path="/dashboard/workshop">
          {() => <ProtectedRoute component={InvoicesPage} />}

@@ -222,6 +222,30 @@ export async function registerRoutes(
     }
   });
 
+  // Users
+  app.get("/api/users", async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    if (user.role !== 'super_admin') return res.status(403).json({ message: "Forbidden" });
+    
+    const allUsers = await db.select().from(users);
+    res.json(allUsers);
+  });
+  
+  app.post("/api/users", async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    if (user.role !== 'super_admin') return res.status(403).json({ message: "Forbidden" });
+    
+    try {
+      const passwordHash = await hashPassword(req.body.password || "password123");
+      const newUser = await storage.createUser({ ...req.body, password: passwordHash });
+      res.status(201).json(newUser);
+    } catch (err) {
+      res.status(500).json({ message: "Failed to create user" });
+    }
+  });
+
   // Locations
   app.get(api.locations.list.path, async (req, res) => {
     const locs = await storage.getLocations();
