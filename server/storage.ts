@@ -97,6 +97,29 @@ export class DatabaseStorage implements IStorage {
 
   async updateInvoiceStatus(id: number, status: string): Promise<Invoice> {
     const [updated] = await db.update(invoices).set({ status }).where(eq(invoices.id, id)).returning();
+    
+    // Logic for inventory and payments
+    if (status === 'pending_workshop') {
+      const items = await db.select().from(invoiceItems).where(eq(invoiceItems.invoiceId, id));
+      for (const item of items) {
+        const [product] = await db.select().from(catalog).where(eq(catalog.id, item.catalogId));
+        if (product && product.category === 'eye_product') {
+          await db.update(catalog)
+            .set({ stockQuantity: Math.max(0, product.stockQuantity - item.quantity) })
+            .where(eq(catalog.id, item.catalogId));
+        }
+      }
+    }
+
+    if (status === 'paid') {
+      await db.insert(payments).values({
+        invoiceId: id,
+        amount: updated.totalAmount,
+        method: 'cash',
+        date: new Date()
+      });
+    }
+
     return updated;
   }
 

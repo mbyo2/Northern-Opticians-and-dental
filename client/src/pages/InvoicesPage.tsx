@@ -20,6 +20,83 @@ export default function InvoicesPage() {
   const { mutate: updateStatus } = useUpdateInvoiceStatus();
   const { toast } = useToast();
 
+  const printInvoice = (invoice: any) => {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
+
+    const itemsHtml = invoice.items?.map((item: any) => `
+      <tr>
+        <td style="padding: 8px; border-bottom: 1px solid #eee;">${item.catalogItem?.name || 'Item'}</td>
+        <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: right;">${item.quantity}</td>
+        <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: right;">$${Number(item.price).toFixed(2)}</td>
+        <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: right;">$${(item.quantity * Number(item.price)).toFixed(2)}</td>
+      </tr>
+    `).join('') || '';
+
+    printWindow.document.write(`
+      <html>
+        <head>
+          <title>Invoice ${invoice.invoiceNumber}</title>
+          <style>
+            body { font-family: sans-serif; color: #333; line-height: 1.5; padding: 40px; }
+            .header { display: flex; justify-content: space-between; margin-bottom: 40px; }
+            .invoice-title { font-size: 24px; font-weight: bold; color: #2563eb; }
+            .details { margin-bottom: 30px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+            th { text-align: left; padding: 8px; border-bottom: 2px solid #ddd; background: #f9fafb; }
+            .totals { margin-top: 30px; text-align: right; }
+            .footer { margin-top: 50px; font-size: 12px; color: #666; text-align: center; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div>
+              <div class="invoice-title">OPTICIAN & DENTAL MGMT</div>
+              <div>Lusaka, Zambia</div>
+            </div>
+            <div style="text-align: right;">
+              <h2 style="margin: 0;">INVOICE</h2>
+              <div># ${invoice.invoiceNumber}</div>
+              <div>Date: ${new Date(invoice.createdAt!).toLocaleDateString()}</div>
+            </div>
+          </div>
+          
+          <div class="details">
+            <strong>Bill To:</strong><br>
+            ${invoice.customer?.firstName} ${invoice.customer?.lastName}<br>
+            Patient ID: ${invoice.customer?.customerId}
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Description</th>
+                <th style="text-align: right;">Qty</th>
+                <th style="text-align: right;">Price</th>
+                <th style="text-align: right;">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${itemsHtml}
+            </tbody>
+          </table>
+
+          <div class="totals">
+            <div>Subtotal: $${(Number(invoice.totalAmount) - Number(invoice.vatAmount)).toFixed(2)}</div>
+            <div>VAT (16%): $${Number(invoice.vatAmount).toFixed(2)}</div>
+            <div style="font-size: 20px; font-weight: bold; margin-top: 10px;">Total: $${Number(invoice.totalAmount).toFixed(2)}</div>
+          </div>
+
+          <div class="footer">
+            Thank you for your business!
+          </div>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
+    printWindow.print();
+  };
+
   const handleStatusChange = (id: number, newStatus: string) => {
     updateStatus({ id, status: newStatus }, {
       onSuccess: () => {
@@ -86,6 +163,9 @@ export default function InvoicesPage() {
               </div>
               <div className="col-span-1">
                 {/* Workflow Actions based on Role and Status */}
+                <Button size="sm" variant="ghost" onClick={() => printInvoice(invoice)} className="mr-2">
+                  Print
+                </Button>
                 {user?.role === 'super_admin' && (
                   <div className="flex gap-2">
                     {invoice.status === 'draft' && (

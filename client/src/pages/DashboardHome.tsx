@@ -38,21 +38,32 @@ export default function DashboardHome() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {stats.map((stat) => (
-            <Card key={stat.label} className="border-none shadow-sm overflow-hidden hover:shadow-md transition-shadow">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-slate-500">{stat.label}</p>
-                    <h3 className="text-2xl font-bold text-slate-900 mt-1">{stat.value}</h3>
+          {stats.map((stat) => {
+            const isVisible = 
+              user?.role === 'super_admin' || 
+              (stat.label === "Total Patients" && ['front_desk', 'sales'].includes(user?.role || '')) ||
+              (stat.label === "Active Invoices" && ['front_desk', 'sales', 'accounting'].includes(user?.role || '')) ||
+              (stat.label === "Workshop Jobs" && ['workshop', 'sales'].includes(user?.role || '')) ||
+              (stat.label === "Total Revenue" && ['accounting'].includes(user?.role || ''));
+
+            if (!isVisible) return null;
+
+            return (
+              <Card key={stat.label} className="border-none shadow-sm overflow-hidden hover:shadow-md transition-shadow">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-slate-500">{stat.label}</p>
+                      <h3 className="text-2xl font-bold text-slate-900 mt-1">{stat.value}</h3>
+                    </div>
+                    <div className={`${stat.bg} p-3 rounded-2xl`}>
+                      <stat.icon className={`w-6 h-6 ${stat.color}`} />
+                    </div>
                   </div>
-                  <div className={`${stat.bg} p-3 rounded-2xl`}>
-                    <stat.icon className={`w-6 h-6 ${stat.color}`} />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
