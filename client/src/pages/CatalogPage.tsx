@@ -44,7 +44,14 @@ export default function CatalogPage() {
                 <tr><td colSpan={5} className="px-6 py-8 text-center text-slate-500">Loading catalog...</td></tr>
               ) : catalog?.map((item) => (
                 <tr key={item.id} className="hover:bg-slate-50 transition-colors">
-                  <td className="px-6 py-4 font-medium text-slate-900">{item.name}</td>
+                  <td className="px-6 py-4 font-medium text-slate-900">
+                    {item.name}
+                    {item.isBackInventory && (
+                      <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800">
+                        Back Stock
+                      </span>
+                    )}
+                  </td>
                   <td className="px-6 py-4">
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 capitalize">
                       {item.category.replace('_', ' ')}
