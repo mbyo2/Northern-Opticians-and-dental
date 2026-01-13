@@ -49,8 +49,8 @@ export default function CatalogPage() {
                       {item.category.replace('_', ' ')}
                     </span>
                   </td>
-                  <td className="px-6 py-4 text-right text-slate-500">${Number(item.costPrice).toFixed(2)}</td>
-                  <td className="px-6 py-4 text-right font-semibold text-slate-900">${Number(item.sellPrice).toFixed(2)}</td>
+                  <td className="px-6 py-4 text-right text-slate-500">K{Number(item.costPrice).toFixed(2)}</td>
+                  <td className="px-6 py-4 text-right font-semibold text-slate-900">K{Number(item.sellPrice).toFixed(2)}</td>
                   <td className="px-6 py-4 text-right text-slate-500">{Number(item.vatRate) * 100}%</td>
                 </tr>
               ))}
@@ -69,9 +69,9 @@ function AddItemDialog({ open, onOpenChange }: { open: boolean, onOpenChange: (o
     defaultValues: {
       name: "",
       category: "eye_product",
-      costPrice: 0,
-      sellPrice: 0,
-      vatRate: 0.16,
+      costPrice: "0",
+      sellPrice: "0",
+      vatRate: "0.16",
       isWholesale: false
     },
   });
@@ -141,7 +141,7 @@ function AddItemDialog({ open, onOpenChange }: { open: boolean, onOpenChange: (o
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Cost Price</FormLabel>
-                    <FormControl><Input type="number" {...field} onChange={e => field.onChange(parseFloat(e.target.value))} /></FormControl>
+                    <FormControl><Input type="number" {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -152,7 +152,7 @@ function AddItemDialog({ open, onOpenChange }: { open: boolean, onOpenChange: (o
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Sell Price</FormLabel>
-                    <FormControl><Input type="number" {...field} onChange={e => field.onChange(parseFloat(e.target.value))} /></FormControl>
+                    <FormControl><Input type="number" {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
