@@ -148,6 +148,14 @@ export async function registerRoutes(
 
   // Catalog
   app.get(api.catalog.list.path, async (req, res) => {
+    const { type } = req.query;
+    if (type === 'front') {
+      const items = await storage.getFrontInventory();
+      return res.json(items);
+    } else if (type === 'back') {
+      const items = await storage.getBackInventory();
+      return res.json(items);
+    }
     const items = await storage.getCatalog();
     res.json(items);
   });

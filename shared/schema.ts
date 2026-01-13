@@ -66,6 +66,7 @@ export const catalog = pgTable("catalog", {
   vatRate: decimal("vat_rate").default("0.16").notNull(),
   allowedLocations: text("allowed_locations").array(),
   isWholesale: boolean("is_wholesale").default(false),
+  isBackInventory: boolean("is_back_inventory").default(false).notNull(),
 });
 
 // === INVOICES / WORKFLOWS ===

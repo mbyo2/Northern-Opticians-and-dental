@@ -85,6 +85,22 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(catalog);
   }
 
+  async getFrontInventory(): Promise<CatalogItem[]> {
+    return await db.select().from(catalog).where(eq(catalog.isBackInventory, false));
+  }
+
+  async getBackInventory(): Promise<CatalogItem[]> {
+    return await db.select().from(catalog).where(eq(catalog.isBackInventory, true));
+  }
+
+  async getFrontInventory(): Promise<CatalogItem[]> {
+    return await db.select().from(catalog).where(eq(catalog.isBackInventory, false));
+  }
+
+  async getBackInventory(): Promise<CatalogItem[]> {
+    return await db.select().from(catalog).where(eq(catalog.isBackInventory, true));
+  }
+
   async createCatalogItem(item: InsertCatalog): Promise<CatalogItem> {
     const [newItem] = await db.insert(catalog).values(item).returning();
     return newItem;
