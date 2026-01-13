@@ -1,11 +1,13 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, type InsertCatalog } from "@shared/routes";
+import { api } from "@shared/routes";
+import type { InsertCatalog } from "@shared/schema";
 
-export function useCatalog() {
+export function useCatalog(type?: 'front' | 'back') {
   return useQuery({
-    queryKey: [api.catalog.list.path],
+    queryKey: type ? [api.catalog.list.path, { type }] : [api.catalog.list.path],
     queryFn: async () => {
-      const res = await fetch(api.catalog.list.path);
+      const url = type ? `${api.catalog.list.path}?type=${type}` : api.catalog.list.path;
+      const res = await fetch(url);
       if (!res.ok) throw new Error("Failed to fetch catalog");
       return api.catalog.list.responses[200].parse(await res.json());
     },

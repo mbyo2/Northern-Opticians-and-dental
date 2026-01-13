@@ -10,7 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertCatalogSchema } from "@shared/schema";
-import { Plus, Tag } from "lucide-react";
+import { Plus, Tag, Loader2 } from "lucide-react";
 import type { InsertCatalog } from "@shared/schema";
 
 export default function CatalogPage() {
@@ -175,7 +175,7 @@ function AddItemDialog({ open, onOpenChange }: { open: boolean, onOpenChange: (o
                   <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
                     <FormControl>
                       <Checkbox
-                        checked={field.value}
+                        checked={!!field.value}
                         onCheckedChange={field.onChange}
                       />
                     </FormControl>
@@ -192,7 +192,7 @@ function AddItemDialog({ open, onOpenChange }: { open: boolean, onOpenChange: (o
                   <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
                     <FormControl>
                       <Checkbox
-                        checked={field.value}
+                        checked={!!field.value}
                         onCheckedChange={field.onChange}
                       />
                     </FormControl>

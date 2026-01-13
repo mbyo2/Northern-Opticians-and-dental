@@ -283,8 +283,8 @@ export default function InvoicesPage() {
 function CreateInvoiceDialog() {
   const [open, setOpen] = useState(false);
   const { data: customers } = useCustomers();
-  const { data: catalog } = useCatalog();
   const { user } = useAuth();
+  const { data: catalog } = useCatalog(user?.role === 'front_desk' ? 'front' : 'back');
   const { mutate, isPending } = useCreateInvoice();
   
   const [selectedCustomer, setSelectedCustomer] = useState<string>("");

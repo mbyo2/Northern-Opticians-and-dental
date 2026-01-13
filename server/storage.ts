@@ -85,17 +85,17 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(catalog);
   }
 
+  async createCatalogItem(item: InsertCatalog): Promise<CatalogItem> {
+    const [newItem] = await db.insert(catalog).values(item).returning();
+    return newItem;
+  }
+
   async getFrontInventory(): Promise<CatalogItem[]> {
     return await db.select().from(catalog).where(eq(catalog.isBackInventory, false));
   }
 
   async getBackInventory(): Promise<CatalogItem[]> {
     return await db.select().from(catalog).where(eq(catalog.isBackInventory, true));
-  }
-
-  async createCatalogItem(item: InsertCatalog): Promise<CatalogItem> {
-    const [newItem] = await db.insert(catalog).values(item).returning();
-    return newItem;
   }
 
   async getInvoices(): Promise<(Invoice & { customer: Customer, items: (InvoiceItem & { catalogItem: CatalogItem })[] })[]> {
@@ -117,7 +117,13 @@ export class DatabaseStorage implements IStorage {
   async createInvoice(invoice: InsertInvoice, items: InsertInvoiceItem[]): Promise<Invoice> {
     const [newInvoice] = await db.insert(invoices).values(invoice).returning();
     for (const item of items) {
-      await db.insert(invoiceItems).values({ ...item, invoiceId: newInvoice.id });
+      await db.insert(invoiceItems).values({
+        invoiceId: newInvoice.id,
+        catalogId: item.catalogId,
+        quantity: item.quantity,
+        price: item.price.toString(),
+        total: item.total.toString()
+      });
     }
     return newInvoice;
   }
