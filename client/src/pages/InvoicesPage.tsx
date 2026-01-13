@@ -222,20 +222,49 @@ export default function InvoicesPage() {
                     )}
                   </div>
                 )}
-                {user?.role === 'sales' && invoice.status === 'pending_sales' && (
-                  <Button size="sm" onClick={() => handleStatusChange(invoice.id, 'completed')}>
-                    Approve
-                  </Button>
+                {/* Specific Role Actions */}
+                {user?.role === 'sales' && (
+                  <div className="flex gap-2">
+                    {invoice.status === 'pending_optician' && (
+                      <>
+                        <Button size="sm" onClick={() => handleStatusChange(invoice.id, 'pending_workshop')}>
+                          To Workshop
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => handleStatusChange(invoice.id, 'pending_sales')}>
+                          Direct to Sales
+                        </Button>
+                      </>
+                    )}
+                    {invoice.status === 'pending_dentist' && (
+                      <Button size="sm" onClick={() => handleStatusChange(invoice.id, 'pending_sales')}>
+                        Complete Treatment
+                      </Button>
+                    )}
+                    {invoice.status === 'pending_sales' && (
+                      <Button size="sm" onClick={() => handleStatusChange(invoice.id, 'completed')}>
+                        Approve
+                      </Button>
+                    )}
+                  </div>
                 )}
                 {user?.role === 'workshop' && invoice.status === 'pending_workshop' && (
                   <Button size="sm" onClick={() => handleStatusChange(invoice.id, 'completed')}>
-                    Complete
+                    Fitted & Complete
                   </Button>
                 )}
-                {user?.role === 'front_desk' && invoice.status === 'draft' && (
-                  <Button size="sm" variant="outline" onClick={() => handleStatusChange(invoice.id, 'pending_sales')}>
-                    Submit
-                  </Button>
+                {user?.role === 'front_desk' && (
+                  <div className="flex gap-2">
+                    {invoice.status === 'quotation' && (
+                      <Button size="sm" variant="outline" onClick={() => handleStatusChange(invoice.id, 'draft')}>
+                        Move to Draft
+                      </Button>
+                    )}
+                    {invoice.status === 'draft' && (
+                      <Button size="sm" variant="outline" onClick={() => handleStatusChange(invoice.id, 'pending_sales')}>
+                        Submit
+                      </Button>
+                    )}
+                  </div>
                 )}
                 {user?.role === 'accounting' && invoice.status === 'completed' && (
                   <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => handleStatusChange(invoice.id, 'paid')}>
