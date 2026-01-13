@@ -75,9 +75,13 @@ export const invoices = pgTable("invoices", {
   customerId: integer("customer_id").references(() => customers.id).notNull(),
   locationId: text("location_id").references(() => locations.id).notNull(),
   userId: integer("user_id").references(() => users.id).notNull(), // Created by
-  status: text("status").notNull(), // 'draft', 'pending_sales', 'pending_workshop', 'completed', 'paid'
+  status: text("status").notNull(), // 'quotation', 'draft', 'pending_optician', 'pending_dentist', 'pending_sales', 'pending_workshop', 'completed', 'paid'
+  targetDepartment: text("target_department"), // 'optician', 'dental', 'workshop', 'direct_sale'
   totalAmount: decimal("total_amount").notNull(),
   vatAmount: decimal("vat_amount").notNull(),
+  paymentMethod: text("payment_method"), // 'cash', 'mobile_money', 'card', 'insurance'
+  insuranceType: text("insurance_type"), 
+  insuranceNumber: text("insurance_number"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

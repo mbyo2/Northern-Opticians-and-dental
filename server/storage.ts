@@ -131,12 +131,12 @@ export class DatabaseStorage implements IStorage {
     }
 
     if (status === 'paid') {
-      await db.insert(payments).values(paymentData as any).returning();
-      // wait, actually I should just use the values from updated
+      const [invoice] = await db.select().from(invoices).where(eq(invoices.id, id));
       await db.insert(payments).values({
         invoiceId: id,
         amount: updated.totalAmount,
-        method: 'cash',
+        method: invoice.paymentMethod || 'cash',
+        reference: invoice.insuranceNumber || null,
         date: new Date()
       });
     }

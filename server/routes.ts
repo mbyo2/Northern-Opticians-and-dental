@@ -164,8 +164,14 @@ export async function registerRoutes(
       const invoiceNum = `INV-${Date.now()}`;
       const user = req.user as any;
       
+      // Determine initial status based on department/type
+      let initialStatus = invoiceData.status || 'draft';
+      if (invoiceData.targetDepartment === 'optician') initialStatus = 'pending_optician';
+      if (invoiceData.targetDepartment === 'dental') initialStatus = 'pending_dentist';
+      if (invoiceData.targetDepartment === 'direct_sale') initialStatus = 'pending_sales';
+
       const newInvoice = await storage.createInvoice(
-        { ...invoiceData, invoiceNumber: invoiceNum, userId: user.id },
+        { ...invoiceData, status: initialStatus, invoiceNumber: invoiceNum, userId: user.id },
         items
       );
       res.status(201).json(newInvoice);

@@ -28,15 +28,15 @@ export default function InvoicesPage() {
       <tr>
         <td style="padding: 8px; border-bottom: 1px solid #eee;">${item.catalogItem?.name || 'Item'}</td>
         <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: right;">${item.quantity}</td>
-        <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: right;">$${Number(item.price).toFixed(2)}</td>
-        <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: right;">$${(item.quantity * Number(item.price)).toFixed(2)}</td>
+        <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: right;">K${Number(item.price).toFixed(2)}</td>
+        <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: right;">K${(item.quantity * Number(item.price)).toFixed(2)}</td>
       </tr>
     `).join('') || '';
 
     printWindow.document.write(`
       <html>
         <head>
-          <title>Invoice ${invoice.invoiceNumber}</title>
+          <title>${invoice.status === 'quotation' ? 'Quotation' : 'Invoice'} ${invoice.invoiceNumber}</title>
           <style>
             body { font-family: sans-serif; color: #333; line-height: 1.5; padding: 40px; }
             .header { display: flex; justify-content: space-between; margin-bottom: 40px; }
@@ -45,26 +45,36 @@ export default function InvoicesPage() {
             table { width: 100%; border-collapse: collapse; margin-top: 20px; }
             th { text-align: left; padding: 8px; border-bottom: 2px solid #ddd; background: #f9fafb; }
             .totals { margin-top: 30px; text-align: right; }
-            .footer { margin-top: 50px; font-size: 12px; color: #666; text-align: center; }
+            .footer { margin-top: 50px; font-size: 12px; color: #666; text-align: center; border-top: 1px solid #eee; padding-top: 20px; }
           </style>
         </head>
         <body>
           <div class="header">
             <div>
-              <div class="invoice-title">OPTICIAN & DENTAL MGMT</div>
-              <div>Lusaka, Zambia</div>
+              <div class="invoice-title">NORTHERN OPTICIANS & DENTAL</div>
+              <div>Quality Care Across Zambia</div>
             </div>
             <div style="text-align: right;">
-              <h2 style="margin: 0;">INVOICE</h2>
+              <h2 style="margin: 0;">${invoice.status === 'quotation' ? 'QUOTATION' : 'INVOICE'}</h2>
               <div># ${invoice.invoiceNumber}</div>
               <div>Date: ${new Date(invoice.createdAt!).toLocaleDateString()}</div>
             </div>
           </div>
           
           <div class="details">
-            <strong>Bill To:</strong><br>
-            ${invoice.customer?.firstName} ${invoice.customer?.lastName}<br>
-            Patient ID: ${invoice.customer?.customerId}
+            <div style="display: flex; justify-content: space-between;">
+              <div>
+                <strong>Bill To:</strong><br>
+                ${invoice.customer?.firstName} ${invoice.customer?.lastName}<br>
+                Patient ID: ${invoice.customer?.customerId}<br>
+                Phone: ${invoice.customer?.phone || 'N/A'}
+              </div>
+              <div style="text-align: right;">
+                <strong>Payment Details:</strong><br>
+                Method: ${invoice.paymentMethod || 'Cash'}<br>
+                ${invoice.insuranceType ? `Insurance: ${invoice.insuranceType}<br>Policy: ${invoice.insuranceNumber}` : ''}
+              </div>
+            </div>
           </div>
 
           <table>
@@ -82,13 +92,14 @@ export default function InvoicesPage() {
           </table>
 
           <div class="totals">
-            <div>Subtotal: $${(Number(invoice.totalAmount) - Number(invoice.vatAmount)).toFixed(2)}</div>
-            <div>VAT (16%): $${Number(invoice.vatAmount).toFixed(2)}</div>
-            <div style="font-size: 20px; font-weight: bold; margin-top: 10px;">Total: $${Number(invoice.totalAmount).toFixed(2)}</div>
+            <div>Subtotal: K${(Number(invoice.totalAmount) - Number(invoice.vatAmount)).toFixed(2)}</div>
+            <div>VAT (16%): K${Number(invoice.vatAmount).toFixed(2)}</div>
+            <div style="font-size: 20px; font-weight: bold; margin-top: 10px;">Total Amount: K${Number(invoice.totalAmount).toFixed(2)}</div>
           </div>
 
           <div class="footer">
-            Thank you for your business!
+            ${invoice.status === 'quotation' ? 'This is a quotation valid for 30 days.' : 'Payment received with thanks.'}<br>
+            Thank you for choosing Northern Opticians & Dental Services.
           </div>
         </body>
       </html>
@@ -157,7 +168,7 @@ export default function InvoicesPage() {
                 {new Date(invoice.createdAt!).toLocaleDateString()}
               </div>
               <div className="col-span-2 font-semibold text-slate-900">
-                ${Number(invoice.totalAmount).toFixed(2)}
+                K{Number(invoice.totalAmount).toFixed(2)}
               </div>
               <div className="col-span-2">
                 <StatusBadge status={invoice.status} />
@@ -169,19 +180,39 @@ export default function InvoicesPage() {
                 </Button>
                 {user?.role === 'super_admin' && (
                   <div className="flex gap-2">
+                    {invoice.status === 'quotation' && (
+                      <Button size="sm" variant="outline" onClick={() => handleStatusChange(invoice.id, 'draft')}>
+                        Convert to Draft
+                      </Button>
+                    )}
+                    {invoice.status === 'pending_optician' && (
+                      <div className="flex gap-1">
+                        <Button size="sm" onClick={() => handleStatusChange(invoice.id, 'pending_workshop')}>
+                          To Workshop
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => handleStatusChange(invoice.id, 'pending_sales')}>
+                          Skip Workshop
+                        </Button>
+                      </div>
+                    )}
+                    {invoice.status === 'pending_dentist' && (
+                      <Button size="sm" onClick={() => handleStatusChange(invoice.id, 'pending_sales')}>
+                        Complete Treatment
+                      </Button>
+                    )}
                     {invoice.status === 'draft' && (
                       <Button size="sm" variant="outline" onClick={() => handleStatusChange(invoice.id, 'pending_sales')}>
                         Submit
                       </Button>
                     )}
                     {invoice.status === 'pending_sales' && (
-                      <Button size="sm" onClick={() => handleStatusChange(invoice.id, 'pending_workshop')}>
-                        Approve
+                      <Button size="sm" onClick={() => handleStatusChange(invoice.id, 'completed')}>
+                        Approve Payment
                       </Button>
                     )}
                     {invoice.status === 'pending_workshop' && (
                       <Button size="sm" onClick={() => handleStatusChange(invoice.id, 'completed')}>
-                        Complete
+                        Fitted & Ready
                       </Button>
                     )}
                     {invoice.status === 'completed' && (
@@ -192,7 +223,7 @@ export default function InvoicesPage() {
                   </div>
                 )}
                 {user?.role === 'sales' && invoice.status === 'pending_sales' && (
-                  <Button size="sm" onClick={() => handleStatusChange(invoice.id, 'pending_workshop')}>
+                  <Button size="sm" onClick={() => handleStatusChange(invoice.id, 'completed')}>
                     Approve
                   </Button>
                 )}
@@ -208,7 +239,7 @@ export default function InvoicesPage() {
                 )}
                 {user?.role === 'accounting' && invoice.status === 'completed' && (
                   <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => handleStatusChange(invoice.id, 'paid')}>
-                    Mark Paid
+                    Confirm Payment
                   </Button>
                 )}
               </div>
@@ -228,6 +259,10 @@ function CreateInvoiceDialog() {
   const { mutate, isPending } = useCreateInvoice();
   
   const [selectedCustomer, setSelectedCustomer] = useState<string>("");
+  const [targetDept, setTargetDept] = useState<string>("direct_sale");
+  const [paymentMethod, setPaymentMethod] = useState<string>("cash");
+  const [insuranceType, setInsuranceType] = useState<string>("");
+  const [insuranceNumber, setInsuranceNumber] = useState<string>("");
   const [items, setItems] = useState<Array<{ catalogId: number, quantity: number, price: number, total: number }>>([]);
 
   const addItem = (catalogId: string) => {
@@ -243,16 +278,20 @@ function CreateInvoiceDialog() {
   const total = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
   const vat = total * 0.16;
 
-  const handleSubmit = () => {
+  const handleSubmit = (isQuotation: boolean = false) => {
     if (!selectedCustomer || items.length === 0 || !user?.locationId || !user?.id) return;
 
     mutate({
       customerId: parseInt(selectedCustomer),
       locationId: user.locationId,
       userId: user.id,
-      status: "draft",
-      totalAmount: (total + vat).toString(),
-      vatAmount: vat.toString(),
+      status: isQuotation ? "quotation" : "draft",
+      targetDepartment: targetDept,
+      paymentMethod,
+      insuranceType: paymentMethod === 'insurance' ? insuranceType : null,
+      insuranceNumber: paymentMethod === 'insurance' ? insuranceNumber : null,
+      totalAmount: (total + vat).toFixed(2),
+      vatAmount: vat.toFixed(2),
       items: items
     }, {
       onSuccess: () => {
@@ -268,29 +307,70 @@ function CreateInvoiceDialog() {
       <DialogTrigger asChild>
         <Button className="bg-primary hover:bg-blue-600 text-white shadow-lg">
           <Plus className="w-4 h-4 mr-2" />
-          New Invoice
+          New Invoice / Quotation
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[700px]">
+      <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Create New Invoice</DialogTitle>
+          <DialogTitle>Front Desk: New Entry</DialogTitle>
         </DialogHeader>
         
-        <div className="space-y-6 py-4">
-          <div className="space-y-2">
-            <Label>Select Patient/Customer</Label>
-            <Select value={selectedCustomer} onValueChange={setSelectedCustomer}>
-              <SelectTrigger>
-                <SelectValue placeholder="Search or select customer..." />
-              </SelectTrigger>
-              <SelectContent>
-                {customers?.map(c => (
-                  <SelectItem key={c.id} value={c.id.toString()}>
-                    {c.firstName} {c.lastName} ({c.customerId})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+        <div className="space-y-4 py-2">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Select Patient/Customer</Label>
+              <Select value={selectedCustomer} onValueChange={setSelectedCustomer}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Search patient..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {customers?.map(c => (
+                    <SelectItem key={c.id} value={c.id.toString()}>
+                      {c.firstName} {c.lastName} ({c.customerId})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Direct To Department</Label>
+              <Select value={targetDept} onValueChange={setTargetDept}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="direct_sale">Direct Sale (Front Store)</SelectItem>
+                  <SelectItem value="optician">Optician / Eye Clinic</SelectItem>
+                  <SelectItem value="dental">Dentist Clinic</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Payment Method</Label>
+              <Select value={paymentMethod} onValueChange={setPaymentMethod}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="cash">Cash</SelectItem>
+                  <SelectItem value="mobile_money">Mobile Money</SelectItem>
+                  <SelectItem value="card">Card</SelectItem>
+                  <SelectItem value="insurance">Insurance</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {paymentMethod === 'insurance' && (
+              <div className="space-y-2">
+                <Label>Insurance Details</Label>
+                <div className="flex gap-2">
+                  <Input placeholder="Type (e.g. NHIMA)" value={insuranceType} onChange={e => setInsuranceType(e.target.value)} />
+                  <Input placeholder="Policy #" value={insuranceNumber} onChange={e => setInsuranceNumber(e.target.value)} />
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -302,16 +382,16 @@ function CreateInvoiceDialog() {
               <SelectContent>
                 {catalog?.map(item => (
                   <SelectItem key={item.id} value={item.id.toString()}>
-                    {item.name} (${Number(item.sellPrice).toFixed(2)})
+                    {item.name} (K{Number(item.sellPrice).toFixed(2)})
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
 
-          <div className="border rounded-lg p-4 bg-slate-50 min-h-[150px]">
+          <div className="border rounded-lg p-3 bg-slate-50 min-h-[100px]">
             {items.length === 0 ? (
-              <p className="text-center text-slate-400 py-4">No items added yet.</p>
+              <p className="text-center text-slate-400 py-4 text-sm">No items added yet.</p>
             ) : (
               <div className="space-y-2">
                 {items.map((item, idx) => {
@@ -320,9 +400,8 @@ function CreateInvoiceDialog() {
                     <div key={idx} className="flex justify-between items-center bg-white p-2 rounded border border-slate-100">
                       <span className="text-sm font-medium">{product?.name}</span>
                       <div className="flex items-center gap-4">
-                        <span className="text-sm text-slate-600">${item.price.toFixed(2)}</span>
+                        <span className="text-sm text-slate-600">K{item.price.toFixed(2)}</span>
                         <Button variant="ghost" size="sm" className="h-6 w-6 p-0 text-red-500" onClick={() => removeItem(idx)}>
-                          <span className="sr-only">Remove</span>
                           &times;
                         </Button>
                       </div>
@@ -333,15 +412,22 @@ function CreateInvoiceDialog() {
             )}
           </div>
 
-          <div className="flex justify-end space-x-8 text-sm font-medium">
-            <div className="text-slate-500">Subtotal: ${total.toFixed(2)}</div>
-            <div className="text-slate-500">VAT (16%): ${vat.toFixed(2)}</div>
-            <div className="text-lg font-bold text-primary">Total: ${(total + vat).toFixed(2)}</div>
+          <div className="flex justify-end space-x-6 text-xs font-medium border-t pt-4">
+            <div className="text-slate-500 text-right">
+              <div>Subtotal: K{total.toFixed(2)}</div>
+              <div>VAT (16%): K{vat.toFixed(2)}</div>
+            </div>
+            <div className="text-xl font-bold text-primary self-center">Total: K{(total + vat).toFixed(2)}</div>
           </div>
 
-          <Button className="w-full" onClick={handleSubmit} disabled={isPending || items.length === 0 || !selectedCustomer}>
-            {isPending ? "Creating..." : "Create Draft Invoice"}
-          </Button>
+          <div className="grid grid-cols-2 gap-4">
+            <Button variant="outline" onClick={() => handleSubmit(true)} disabled={isPending || items.length === 0 || !selectedCustomer}>
+              {isPending ? "Processing..." : "Issue Quotation Only"}
+            </Button>
+            <Button className="bg-primary" onClick={() => handleSubmit(false)} disabled={isPending || items.length === 0 || !selectedCustomer}>
+              {isPending ? "Creating..." : "Proceed to Department"}
+            </Button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>
