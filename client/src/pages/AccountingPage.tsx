@@ -227,7 +227,7 @@ export default function AccountingPage() {
                       <TableRow>
                         <TableHead>Date</TableHead>
                         <TableHead>Method</TableHead>
-                        <TableHead>Reference</TableHead>
+                        <TableHead>Reference/Insurance</TableHead>
                         <TableHead className="text-right">Amount</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -236,7 +236,15 @@ export default function AccountingPage() {
                         <TableRow key={payment.id}>
                           <TableCell>{new Date(payment.date).toLocaleDateString()}</TableCell>
                           <TableCell className="capitalize">{payment.method.replace('_', ' ')}</TableCell>
-                          <TableCell>{payment.reference || '-'}</TableCell>
+                          <TableCell>
+                            {payment.method === 'insurance' ? (
+                              <span className="text-sm font-medium text-blue-600">
+                                {payment.insuranceType || 'Insurance'}
+                              </span>
+                            ) : (
+                              payment.reference || '-'
+                            )}
+                          </TableCell>
                           <TableCell className="text-right font-mono font-semibold text-emerald-600">K{Number(payment.amount).toFixed(2)}</TableCell>
                         </TableRow>
                       ))}
