@@ -81,6 +81,8 @@ export async function registerRoutes(
     
     await storage.createUser({ username: "admin", password: passwordHash, role: "super_admin", locationId: "lusaka-main", name: "Super Admin" });
     await storage.createUser({ username: "desk", password: passwordHash, role: "front_desk", locationId: "lusaka-main", name: "Front Desk" });
+    await storage.createUser({ username: "optician", password: passwordHash, role: "sales", locationId: "lusaka-main", name: "Optician User" });
+    await storage.createUser({ username: "dentist", password: passwordHash, role: "sales", locationId: "lusaka-main", name: "Dentist User" });
     await storage.createUser({ username: "sales", password: passwordHash, role: "sales", locationId: "lusaka-main", name: "Sales" });
     await storage.createUser({ username: "workshop", password: passwordHash, role: "workshop", locationId: "lusaka-main", name: "Workshop" });
     await storage.createUser({ username: "accounts", password: passwordHash, role: "accounting", locationId: "lusaka-main", name: "Accounts" });
