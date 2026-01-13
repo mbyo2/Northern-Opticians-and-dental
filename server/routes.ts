@@ -80,11 +80,11 @@ export async function registerRoutes(
     const passwordHash = await hashPassword("password123");
     
     await storage.createUser({ username: "admin", password: passwordHash, role: "super_admin", locationId: "lusaka-main", name: "Super Admin" });
-    await storage.createUser({ username: "desk_lusaka", password: passwordHash, role: "front_desk", locationId: "lusaka-main", name: "Lusaka Front Desk" });
-    await storage.createUser({ username: "sales_lusaka", password: passwordHash, role: "sales", locationId: "lusaka-main", name: "Lusaka Sales" });
-    await storage.createUser({ username: "workshop_lusaka", password: passwordHash, role: "workshop", locationId: "lusaka-main", name: "Lusaka Workshop" });
-    await storage.createUser({ username: "accounts_lusaka", password: passwordHash, role: "accounting", locationId: "lusaka-main", name: "Lusaka Accounts" });
-    await storage.createUser({ username: "patient1", password: passwordHash, role: "patient", locationId: "lusaka-main", name: "John Doe" });
+    await storage.createUser({ username: "desk", password: passwordHash, role: "front_desk", locationId: "lusaka-main", name: "Front Desk" });
+    await storage.createUser({ username: "sales", password: passwordHash, role: "sales", locationId: "lusaka-main", name: "Sales" });
+    await storage.createUser({ username: "workshop", password: passwordHash, role: "workshop", locationId: "lusaka-main", name: "Workshop" });
+    await storage.createUser({ username: "accounts", password: passwordHash, role: "accounting", locationId: "lusaka-main", name: "Accounts" });
+    await storage.createUser({ username: "patient", password: passwordHash, role: "patient", locationId: "lusaka-main", name: "John Doe" });
 
     // Seed Catalog
     await storage.createCatalogItem({ name: "Premium Eye Frames", category: "eye_product", costPrice: "120", sellPrice: "300", wholesalePrice: "250", vatRate: "0.16", allowedLocations: ['lusaka-main', 'ndola-branch', 'kasama-clinic'], isWholesale: false });
