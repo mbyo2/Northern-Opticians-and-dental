@@ -8,6 +8,7 @@ import { insertContactMessageSchema } from "@shared/schema";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -21,11 +22,11 @@ export default function LandingPage() {
       return res.json();
     },
     onSuccess: () => {
-      toast({ title: "Message Sent", description: "We'll get back to you shortly." });
+      toast({ title: "Appointment Requested", description: "Your request has been sent to the department. We'll contact you shortly." });
       form.reset();
     },
     onError: () => {
-      toast({ variant: "destructive", title: "Error", description: "Failed to send message. Please try again." });
+      toast({ variant: "destructive", title: "Error", description: "Failed to send request. Please try again." });
     }
   });
 
@@ -34,8 +35,9 @@ export default function LandingPage() {
     defaultValues: {
       name: "",
       email: "",
-      subject: "General Inquiry",
-      message: ""
+      subject: "Appointment Request",
+      message: "",
+      department: "general"
     }
   });
 
@@ -187,17 +189,53 @@ export default function LandingPage() {
                       )}
                     />
                   </div>
-                  <FormField
-                    control={form.control}
-                    name="subject"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Subject</FormLabel>
-                        <FormControl><Input {...field} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="subject"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Inquiry Type</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select inquiry type" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="Appointment Request">Appointment Request</SelectItem>
+                              <SelectItem value="General Inquiry">General Inquiry</SelectItem>
+                              <SelectItem value="Pricing/Quote">Pricing/Quote</SelectItem>
+                              <SelectItem value="Follow-up">Follow-up</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="department"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Department</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select department" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="general">General Reception</SelectItem>
+                              <SelectItem value="optician">Optician / Eye Care</SelectItem>
+                              <SelectItem value="dental">Dental Care</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
                   <FormField
                     control={form.control}
                     name="message"

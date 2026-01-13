@@ -121,6 +121,7 @@ export const contactMessages = pgTable("contact_messages", {
   email: text("email").notNull(),
   subject: text("subject").notNull(),
   message: text("message").notNull(),
+  department: text("department").notNull().default("general"), // 'general', 'optician', 'dental'
   createdAt: timestamp("created_at").defaultNow(),
 });
 
