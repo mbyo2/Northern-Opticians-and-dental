@@ -2,7 +2,7 @@ import { Layout } from "@/components/Layout";
 import { useAuth } from "@/hooks/use-auth";
 import { useInvoices } from "@/hooks/use-invoices";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { 
   DollarSign, 
   Users, 
@@ -14,10 +14,25 @@ import {
   Clock,
   AlertCircle,
   MessageSquare,
-  MapPin
+  MapPin,
+  Calendar,
+  Send,
+  Loader2
 } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Badge } from "@/components/ui/badge";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { insertContactMessageSchema } from "@shared/schema";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 export default function DashboardHome() {
   const { user } = useAuth();
@@ -41,15 +56,20 @@ export default function DashboardHome() {
     { label: "Total Revenue", value: `K${totalRevenue.toLocaleString()}`, icon: DollarSign, color: "text-emerald-600", bg: "bg-emerald-50" },
   ];
 
+  const canBookAppointment = user && !['accounting', 'workshop'].includes(user.role);
+
   return (
     <Layout>
       <div className="space-y-8">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900">Welcome back, {user?.name}</h1>
-          <p className="text-slate-500 mt-1 flex items-center gap-2">
-            <MapPin className="w-4 h-4" />
-            {userLocation?.name || "Global View"}
-          </p>
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-slate-900">Welcome back, {user?.name}</h1>
+            <p className="text-slate-500 mt-1 flex items-center gap-2">
+              <MapPin className="w-4 h-4" />
+              {userLocation?.name || "Global View"}
+            </p>
+          </div>
+          {canBookAppointment && <BookAppointmentDialog />}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -144,5 +164,118 @@ export default function DashboardHome() {
         </div>
       </div>
     </Layout>
+  );
+}
+
+function BookAppointmentDialog() {
+  const [open, setOpen] = useState(false);
+  const { toast } = useToast();
+  
+  const contactMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const res = await apiRequest("POST", "/api/contact/submit", data);
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Appointment Logged", description: "Internal appointment request has been recorded." });
+      form.reset();
+      setOpen(false);
+      queryClient.invalidateQueries({ queryKey: ["/api/contact/list"] });
+    },
+    onError: () => {
+      toast({ variant: "destructive", title: "Error", description: "Failed to log request." });
+    }
+  });
+
+  const form = useForm({
+    resolver: zodResolver(insertContactMessageSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      subject: "Internal Appointment Request",
+      message: "",
+      department: "general"
+    }
+  });
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button className="bg-slate-900 hover:bg-slate-800 text-white shadow-lg">
+          <Calendar className="w-4 h-4 mr-2" />
+          Book Appointment
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-[500px]">
+        <DialogHeader>
+          <DialogTitle>Book Patient Appointment</DialogTitle>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit((data) => contactMutation.mutate(data))} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Patient Name</FormLabel>
+                  <FormControl><Input placeholder="Full Name" {...field} /></FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="department"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Department</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select department" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="general">General Reception</SelectItem>
+                        <SelectItem value="optician">Optician / Eye Care</SelectItem>
+                        <SelectItem value="dental">Dental Care</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Contact Info (Optional)</FormLabel>
+                    <FormControl><Input placeholder="Email or Phone" {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            <FormField
+              control={form.control}
+              name="message"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Notes / Reason for Visit</FormLabel>
+                  <FormControl><Textarea rows={3} placeholder="Additional details..." {...field} /></FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <Button type="submit" className="w-full bg-primary hover:bg-blue-700" disabled={contactMutation.isPending}>
+              {contactMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Send className="w-4 h-4 mr-2" />}
+              Confirm Appointment
+            </Button>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
   );
 }
