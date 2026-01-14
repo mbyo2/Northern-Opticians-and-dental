@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { StatusBadge } from "@/components/StatusBadge";
-import { Plus, Check, Clock, AlertCircle, ShoppingCart } from "lucide-react";
+import { Plus, Check, Clock, AlertCircle, ShoppingCart, Download } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -20,6 +20,28 @@ export default function InvoicesPage() {
   const { data: invoices, isLoading } = useInvoices(filter);
   const { mutate: updateStatus } = useUpdateInvoiceStatus();
   const { toast } = useToast();
+
+  const exportToCSV = (items: any[] | undefined, filename: string) => {
+    if (!items || items.length === 0) return;
+    const headers = ["Number", "Customer", "Date", "Amount", "Status"];
+    const rows = items.map(inv => [
+      inv.invoiceNumber,
+      `${inv.customer?.firstName} ${inv.customer?.lastName}`,
+      new Date(inv.createdAt!).toLocaleDateString(),
+      inv.totalAmount,
+      inv.status
+    ]);
+    const csvContent = [headers, ...rows].map(e => e.join(",")).join("\n");
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.setAttribute("href", url);
+    link.setAttribute("download", `${filename}_${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   const renderTable = (items: any[] | undefined) => (
     <div className="overflow-x-auto">
@@ -199,7 +221,13 @@ export default function InvoicesPage() {
         <TabsContent value="invoices" className="mt-4">
           <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="flex items-center justify-between p-4 border-b border-slate-100 bg-slate-50/50">
-              <span className="text-sm font-medium text-slate-600">All Revenue Documents</span>
+              <div className="flex items-center gap-4">
+                <span className="text-sm font-medium text-slate-600">All Revenue Documents</span>
+                <Button variant="outline" size="sm" onClick={() => exportToCSV(invoices?.filter(i => i.status !== 'quotation'), 'invoices')} disabled={isLoading || !invoices?.length}>
+                  <Download className="w-4 h-4 mr-2" />
+                  Export CSV
+                </Button>
+              </div>
               <Select value={filter} onValueChange={(val) => setFilter(val === "all" ? undefined : val)}>
                 <SelectTrigger className="w-[180px] bg-white h-8">
                   <SelectValue placeholder="Filter by Status" />
@@ -220,8 +248,12 @@ export default function InvoicesPage() {
 
         <TabsContent value="quotations" className="mt-4">
           <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="p-4 border-b border-slate-100 bg-slate-50/50">
+            <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
               <span className="text-sm font-medium text-slate-600">Pending Quotations</span>
+              <Button variant="outline" size="sm" onClick={() => exportToCSV(invoices?.filter(i => i.status === 'quotation'), 'quotations')} disabled={isLoading || !invoices?.length}>
+                <Download className="w-4 h-4 mr-2" />
+                Export CSV
+              </Button>
             </div>
             {renderTable(invoices?.filter(i => i.status === 'quotation'))}
           </div>

@@ -12,7 +12,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { insertExpenseSchema, type Expense, type Payment } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Plus, Receipt, CreditCard, ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { Loader2, Plus, Receipt, CreditCard, ArrowDownRight, ArrowUpRight, Download } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function AccountingPage() {
@@ -24,6 +24,88 @@ export default function AccountingPage() {
   const { data: payments, isLoading: loadingPayments } = useQuery<Payment[]>({
     queryKey: ["/api/payments"],
   });
+
+  const exportExpensesCSV = () => {
+    if (!expenses) return;
+    const headers = ["Date", "Description", "Category", "Amount", "Status"];
+    const rows = expenses.map(e => [
+      new Date(e.date).toLocaleDateString(),
+      e.description,
+      e.category,
+      e.amount,
+      e.status
+    ]);
+    const csvContent = [headers, ...rows].map(e => e.join(",")).join("\n");
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.setAttribute("href", url);
+    link.setAttribute("download", `expenses_export_${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const exportPaymentsCSV = () => {
+    if (!payments) return;
+    const headers = ["Date", "Method", "Reference", "Amount"];
+    const rows = payments.map(p => [
+      new Date(p.date).toLocaleDateString(),
+      p.method,
+      p.reference || "N/A",
+      p.amount
+    ]);
+    const csvContent = [headers, ...rows].map(e => e.join(",")).join("\n");
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.setAttribute("href", url);
+    link.setAttribute("download", `payments_export_${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const exportPLCSV = () => {
+    const revenueByMethod = payments?.reduce((acc: any, p) => {
+      const method = p.method.replace('_', ' ');
+      acc[method] = (acc[method] || 0) + Number(p.amount);
+      return acc;
+    }, {} as any) || {};
+
+    const expensesByCategory = expenses?.reduce((acc: any, e) => {
+      acc[e.category] = (acc[e.category] || 0) + Number(e.amount);
+      return acc;
+    }, {} as any) || {};
+
+    const rows = [
+      ["Profit & Loss Statement"],
+      ["Generated on", new Date().toLocaleDateString()],
+      [],
+      ["REVENUE"],
+      ...Object.entries(revenueByMethod).map(([method, amount]) => [method, amount]),
+      ["TOTAL REVENUE", totalRevenue],
+      [],
+      ["OPERATING EXPENSES"],
+      ...Object.entries(expensesByCategory).map(([category, amount]) => [category, amount]),
+      ["TOTAL EXPENSES", totalExpenses],
+      [],
+      ["NET PROFIT/LOSS", totalRevenue - totalExpenses]
+    ];
+
+    const csvContent = rows.map(e => e.join(",")).join("\n");
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.setAttribute("href", url);
+    link.setAttribute("download", `pl_statement_${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   const expenseMutation = useMutation({
     mutationFn: async (data: any) => {
@@ -174,8 +256,12 @@ export default function AccountingPage() {
           <TabsContent value="reports" className="space-y-6">
             <div className="grid gap-6">
               <Card>
-                <CardHeader>
+                <CardHeader className="flex flex-row items-center justify-between">
                   <CardTitle>Profit & Loss Statement</CardTitle>
+                  <Button variant="outline" size="sm" onClick={exportPLCSV}>
+                    <Download className="w-4 h-4 mr-2" />
+                    Export CSV
+                  </Button>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
@@ -274,8 +360,12 @@ export default function AccountingPage() {
 
           <TabsContent value="expenses" className="space-y-4">
             <Card>
-              <CardHeader>
+              <CardHeader className="flex flex-row items-center justify-between">
                 <CardTitle>Recent Expenses</CardTitle>
+                <Button variant="outline" size="sm" onClick={exportExpensesCSV} disabled={loadingExpenses || !expenses?.length}>
+                  <Download className="w-4 h-4 mr-2" />
+                  Export CSV
+                </Button>
               </CardHeader>
               <CardContent>
                 {loadingExpenses ? (
@@ -317,8 +407,12 @@ export default function AccountingPage() {
           
           <TabsContent value="payments" className="space-y-4">
             <Card>
-              <CardHeader>
+              <CardHeader className="flex flex-row items-center justify-between">
                 <CardTitle>Recent Payments</CardTitle>
+                <Button variant="outline" size="sm" onClick={exportPaymentsCSV} disabled={loadingPayments || !payments?.length}>
+                  <Download className="w-4 h-4 mr-2" />
+                  Export CSV
+                </Button>
               </CardHeader>
               <CardContent>
                 {loadingPayments ? (

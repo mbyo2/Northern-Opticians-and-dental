@@ -10,12 +10,36 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertCatalogSchema } from "@shared/schema";
-import { Plus, Tag, Loader2 } from "lucide-react";
+import { Plus, Tag, Loader2, Download } from "lucide-react";
 import type { InsertCatalog } from "@shared/schema";
+import { Badge } from "@/components/ui/badge";
 
 export default function CatalogPage() {
   const { data: catalog, isLoading } = useCatalog();
   const [open, setOpen] = useState(false);
+
+  const exportToCSV = () => {
+    if (!catalog) return;
+    const headers = ["Name", "Category", "Stock Type", "Cost Price", "Sell Price", "VAT Rate"];
+    const rows = catalog.map(item => [
+      item.name,
+      item.category,
+      item.isBackInventory ? "Back Stock" : "Front Stock",
+      item.costPrice,
+      item.sellPrice,
+      item.vatRate
+    ]);
+    const csvContent = [headers, ...rows].map(e => e.join(",")).join("\n");
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.setAttribute("href", url);
+    link.setAttribute("download", `catalog_export_${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   return (
     <Layout>
@@ -24,7 +48,13 @@ export default function CatalogPage() {
           <h1 className="text-3xl font-bold text-slate-900">Product Catalog</h1>
           <p className="text-slate-500">Manage products, services, and pricing.</p>
         </div>
-        <AddItemDialog open={open} onOpenChange={setOpen} />
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={exportToCSV} disabled={isLoading || !catalog?.length}>
+            <Download className="w-4 h-4 mr-2" />
+            Export CSV
+          </Button>
+          <AddItemDialog open={open} onOpenChange={setOpen} />
+        </div>
       </div>
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
