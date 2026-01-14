@@ -284,7 +284,8 @@ function CreateInvoiceDialog() {
   const [open, setOpen] = useState(false);
   const { data: customers } = useCustomers();
   const { user } = useAuth();
-  const { data: catalog } = useCatalog(user?.role === 'front_desk' ? 'front' : 'back');
+  // Always fetch all items to ensure they show up, or filter by role if truly necessary
+  const { data: catalog } = useCatalog();
   const { mutate, isPending } = useCreateInvoice();
   
   const [selectedCustomer, setSelectedCustomer] = useState<string>("");

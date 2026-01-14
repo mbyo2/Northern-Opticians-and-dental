@@ -102,7 +102,7 @@ export default function UserManagementPage() {
                             <SelectContent>
                               <SelectItem value="super_admin">Super Admin</SelectItem>
                               <SelectItem value="front_desk">Front Desk</SelectItem>
-                              <SelectItem value="sales">Sales</SelectItem>
+                              <SelectItem value="sales">Sales (Store/Optician/Dentist)</SelectItem>
                               <SelectItem value="workshop">Workshop</SelectItem>
                               <SelectItem value="accounting">Accounting</SelectItem>
                             </SelectContent>
