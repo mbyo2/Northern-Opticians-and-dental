@@ -168,7 +168,109 @@ export default function AccountingPage() {
           <TabsList>
             <TabsTrigger value="expenses">Expenses</TabsTrigger>
             <TabsTrigger value="payments">Payments</TabsTrigger>
+            <TabsTrigger value="reports">Financial Reports</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="reports" className="space-y-6">
+            <div className="grid gap-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Profit & Loss Statement</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <div className="flex justify-between py-2 border-b">
+                      <span className="font-semibold">Revenue</span>
+                      <span className="font-semibold">K{totalRevenue.toLocaleString()}</span>
+                    </div>
+                    <div className="pl-4 space-y-1">
+                      {payments?.reduce((acc: any, p) => {
+                        const method = p.method.replace('_', ' ');
+                        acc[method] = (acc[method] || 0) + Number(p.amount);
+                        return acc;
+                      }, {} as any) && Object.entries(payments?.reduce((acc: any, p) => {
+                        const method = p.method.replace('_', ' ');
+                        acc[method] = (acc[method] || 0) + Number(p.amount);
+                        return acc;
+                      }, {} as any) || {}).map(([method, amount]) => (
+                        <div key={method} className="flex justify-between text-sm">
+                          <span className="capitalize">{method}</span>
+                          <span>K{(amount as number).toLocaleString()}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex justify-between py-2 border-b">
+                      <span className="font-semibold text-red-600">Operating Expenses</span>
+                      <span className="font-semibold text-red-600">(K{totalExpenses.toLocaleString()})</span>
+                    </div>
+                    <div className="pl-4 space-y-1">
+                      {expenses?.reduce((acc: any, e) => {
+                        acc[e.category] = (acc[e.category] || 0) + Number(e.amount);
+                        return acc;
+                      }, {} as any) && Object.entries(expenses?.reduce((acc: any, e) => {
+                        acc[e.category] = (acc[e.category] || 0) + Number(e.amount);
+                        return acc;
+                      }, {} as any) || {}).map(([category, amount]) => (
+                        <div key={category} className="flex justify-between text-sm">
+                          <span className="capitalize">{category}</span>
+                          <span>K{(amount as number).toLocaleString()}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex justify-between py-4 border-t-2 font-bold text-lg">
+                    <span>Net Profit / Loss</span>
+                    <span className={(totalRevenue - totalExpenses) >= 0 ? 'text-emerald-600' : 'text-red-600'}>
+                      K{(totalRevenue - totalExpenses).toLocaleString()}
+                    </span>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <div className="grid md:grid-cols-2 gap-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-sm">Statement of Cash Flows (Summary)</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span>Cash Inflow (Sales)</span>
+                      <span className="text-emerald-600">+ K{totalRevenue.toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span>Cash Outflow (Expenses)</span>
+                      <span className="text-red-600">- K{totalExpenses.toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between font-bold border-t pt-2">
+                      <span>Net Cash Position</span>
+                      <span>K{(totalRevenue - totalExpenses).toLocaleString()}</span>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-sm">Balance Sheet (Summary)</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    <div className="font-semibold border-b pb-1 mb-2">Assets</div>
+                    <div className="flex justify-between text-sm">
+                      <span>Current Assets (Cash)</span>
+                      <span>K{(totalRevenue - totalExpenses).toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span>Inventory Value (Est.)</span>
+                      <span className="text-muted-foreground">Calculated in Inventory</span>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          </TabsContent>
 
           <TabsContent value="expenses" className="space-y-4">
             <Card>
