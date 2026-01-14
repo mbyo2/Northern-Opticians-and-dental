@@ -34,6 +34,7 @@ export default function CatalogPage() {
               <tr>
                 <th className="px-6 py-4 font-semibold">Name</th>
                 <th className="px-6 py-4 font-semibold">Category</th>
+                <th className="px-6 py-4 font-semibold">Stock Type</th>
                 <th className="px-6 py-4 font-semibold text-right">Cost Price</th>
                 <th className="px-6 py-4 font-semibold text-right">Sell Price</th>
                 <th className="px-6 py-4 font-semibold text-right">VAT Rate</th>
@@ -56,6 +57,18 @@ export default function CatalogPage() {
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 capitalize">
                       {item.category.replace('_', ' ')}
                     </span>
+                  </td>
+                  <td className="px-6 py-4">
+                    <div className="flex flex-col gap-1">
+                      {item.isBackInventory ? (
+                        <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">Back Stock</Badge>
+                      ) : (
+                        <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200">Front Stock</Badge>
+                      )}
+                      {item.isWholesale && (
+                        <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200">Wholesale</Badge>
+                      )}
+                    </div>
                   </td>
                   <td className="px-6 py-4 text-right text-slate-500">K{Number(item.costPrice).toFixed(2)}</td>
                   <td className="px-6 py-4 text-right font-semibold text-slate-900">K{Number(item.sellPrice).toFixed(2)}</td>

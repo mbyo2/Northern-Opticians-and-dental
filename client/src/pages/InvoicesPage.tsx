@@ -10,8 +10,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { StatusBadge } from "@/components/StatusBadge";
-import { Plus, Check, Clock, AlertCircle } from "lucide-react";
+import { Plus, Check, Clock, AlertCircle, ShoppingCart } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function InvoicesPage() {
   const { user } = useAuth();
@@ -19,6 +20,67 @@ export default function InvoicesPage() {
   const { data: invoices, isLoading } = useInvoices(filter);
   const { mutate: updateStatus } = useUpdateInvoiceStatus();
   const { toast } = useToast();
+
+  const renderTable = (items: any[] | undefined) => (
+    <div className="overflow-x-auto">
+      <div className="min-w-[800px]">
+        <div className="grid grid-cols-12 gap-4 p-4 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+          <div className="col-span-2">Number</div>
+          <div className="col-span-3">Customer</div>
+          <div className="col-span-2">Date</div>
+          <div className="col-span-2">Amount</div>
+          <div className="col-span-2">Status</div>
+          <div className="col-span-1">Action</div>
+        </div>
+
+        {isLoading ? (
+          <div className="p-8 text-center text-slate-500">Loading...</div>
+        ) : items?.length === 0 ? (
+          <div className="p-12 text-center text-slate-500">
+            <p>No records found.</p>
+          </div>
+        ) : (
+          items?.map((invoice) => (
+            <div key={invoice.id} className="grid grid-cols-12 gap-4 p-4 border-b border-slate-100 items-center hover:bg-slate-50 transition-colors">
+              <div className="col-span-2 font-mono text-sm text-slate-700">{invoice.invoiceNumber}</div>
+              <div className="col-span-3 font-medium text-slate-900">
+                {invoice.customer?.firstName} {invoice.customer?.lastName}
+              </div>
+              <div className="col-span-2 text-sm text-slate-500">
+                {new Date(invoice.createdAt!).toLocaleDateString()}
+              </div>
+              <div className="col-span-2 font-semibold text-slate-900">
+                K{Number(invoice.totalAmount).toFixed(2)}
+              </div>
+              <div className="col-span-2">
+                <StatusBadge status={invoice.status} />
+              </div>
+              <div className="col-span-1 flex gap-1">
+                <Button size="icon" variant="ghost" onClick={() => printInvoice(invoice)} title="Print">
+                  <Check className="w-4 h-4" />
+                </Button>
+                {/* Status transitions */}
+                {user?.role === 'super_admin' && (
+                  <>
+                    {invoice.status === 'quotation' && (
+                      <Button size="sm" variant="outline" onClick={() => handleStatusChange(invoice.id, 'draft')}>
+                        Start Sale
+                      </Button>
+                    )}
+                  </>
+                )}
+                {user?.role === 'front_desk' && invoice.status === 'quotation' && (
+                  <Button size="sm" variant="outline" onClick={() => handleStatusChange(invoice.id, 'draft')}>
+                    Convert
+                  </Button>
+                )}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
 
   const printInvoice = (invoice: any) => {
     const printWindow = window.open('', '_blank');
@@ -120,162 +182,51 @@ export default function InvoicesPage() {
     <Layout>
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900">Invoices & Sales</h1>
-          <p className="text-slate-500">Create invoices and track sales workflow.</p>
+          <h1 className="text-3xl font-bold text-slate-900">Sales & Quotations</h1>
+          <p className="text-slate-500">Manage patient quotations and invoices.</p>
         </div>
         <div className="flex gap-2">
-          <Select value={filter} onValueChange={(val) => setFilter(val === "all" ? undefined : val)}>
-            <SelectTrigger className="w-[180px] bg-white">
-              <SelectValue placeholder="Filter by Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Invoices</SelectItem>
-              <SelectItem value="draft">Drafts</SelectItem>
-              <SelectItem value="pending_sales">Pending Sales</SelectItem>
-              <SelectItem value="pending_workshop">Pending Workshop</SelectItem>
-              <SelectItem value="completed">Completed</SelectItem>
-              <SelectItem value="paid">Paid</SelectItem>
-            </SelectContent>
-          </Select>
           <CreateInvoiceDialog />
         </div>
       </div>
 
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="grid grid-cols-12 gap-4 p-4 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
-          <div className="col-span-2">Invoice #</div>
-          <div className="col-span-3">Customer</div>
-          <div className="col-span-2">Date</div>
-          <div className="col-span-2">Amount</div>
-          <div className="col-span-2">Status</div>
-          <div className="col-span-1">Action</div>
-        </div>
+      <Tabs defaultValue="invoices" className="mt-8">
+        <TabsList className="bg-slate-100 p-1">
+          <TabsTrigger value="invoices" className="data-[state=active]:bg-white shadow-sm">Invoices</TabsTrigger>
+          <TabsTrigger value="quotations" className="data-[state=active]:bg-white shadow-sm">Quotations</TabsTrigger>
+        </TabsList>
 
-        {isLoading ? (
-          <div className="p-8 text-center text-slate-500">Loading invoices...</div>
-        ) : invoices?.length === 0 ? (
-          <div className="p-12 text-center text-slate-500">
-            <p>No invoices found.</p>
-          </div>
-        ) : (
-          invoices?.map((invoice) => (
-            <div key={invoice.id} className="grid grid-cols-12 gap-4 p-4 border-b border-slate-100 items-center hover:bg-slate-50 transition-colors">
-              <div className="col-span-2 font-mono text-sm text-slate-700">{invoice.invoiceNumber}</div>
-              <div className="col-span-3 font-medium text-slate-900">
-                {invoice.customer?.firstName} {invoice.customer?.lastName}
-              </div>
-              <div className="col-span-2 text-sm text-slate-500">
-                {new Date(invoice.createdAt!).toLocaleDateString()}
-              </div>
-              <div className="col-span-2 font-semibold text-slate-900">
-                K{Number(invoice.totalAmount).toFixed(2)}
-              </div>
-              <div className="col-span-2">
-                <StatusBadge status={invoice.status} />
-              </div>
-              <div className="col-span-1">
-                {/* Workflow Actions based on Role and Status */}
-                <Button size="sm" variant="ghost" onClick={() => printInvoice(invoice)} className="mr-2">
-                  Print
-                </Button>
-                {user?.role === 'super_admin' && (
-                  <div className="flex gap-2">
-                    {invoice.status === 'quotation' && (
-                      <Button size="sm" variant="outline" onClick={() => handleStatusChange(invoice.id, 'draft')}>
-                        Convert to Draft
-                      </Button>
-                    )}
-                    {invoice.status === 'pending_optician' && (
-                      <div className="flex gap-1">
-                        <Button size="sm" onClick={() => handleStatusChange(invoice.id, 'pending_workshop')}>
-                          To Workshop
-                        </Button>
-                        <Button size="sm" variant="outline" onClick={() => handleStatusChange(invoice.id, 'pending_sales')}>
-                          Skip Workshop
-                        </Button>
-                      </div>
-                    )}
-                    {invoice.status === 'pending_dentist' && (
-                      <Button size="sm" onClick={() => handleStatusChange(invoice.id, 'pending_sales')}>
-                        Complete Treatment
-                      </Button>
-                    )}
-                    {invoice.status === 'draft' && (
-                      <Button size="sm" variant="outline" onClick={() => handleStatusChange(invoice.id, 'pending_sales')}>
-                        Submit
-                      </Button>
-                    )}
-                    {invoice.status === 'pending_sales' && (
-                      <Button size="sm" onClick={() => handleStatusChange(invoice.id, 'completed')}>
-                        Approve Payment
-                      </Button>
-                    )}
-                    {invoice.status === 'pending_workshop' && (
-                      <Button size="sm" onClick={() => handleStatusChange(invoice.id, 'completed')}>
-                        Fitted & Ready
-                      </Button>
-                    )}
-                    {invoice.status === 'completed' && (
-                      <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => handleStatusChange(invoice.id, 'paid')}>
-                        Mark Paid
-                      </Button>
-                    )}
-                  </div>
-                )}
-                {/* Specific Role Actions */}
-                {user?.role === 'sales' && (
-                  <div className="flex gap-2">
-                    {invoice.status === 'pending_optician' && (
-                      <>
-                        <Button size="sm" onClick={() => handleStatusChange(invoice.id, 'pending_workshop')}>
-                          To Workshop
-                        </Button>
-                        <Button size="sm" variant="outline" onClick={() => handleStatusChange(invoice.id, 'pending_sales')}>
-                          Direct to Sales
-                        </Button>
-                      </>
-                    )}
-                    {invoice.status === 'pending_dentist' && (
-                      <Button size="sm" onClick={() => handleStatusChange(invoice.id, 'pending_sales')}>
-                        Complete Treatment
-                      </Button>
-                    )}
-                    {invoice.status === 'pending_sales' && (
-                      <Button size="sm" onClick={() => handleStatusChange(invoice.id, 'completed')}>
-                        Approve
-                      </Button>
-                    )}
-                  </div>
-                )}
-                {user?.role === 'workshop' && invoice.status === 'pending_workshop' && (
-                  <Button size="sm" onClick={() => handleStatusChange(invoice.id, 'completed')}>
-                    Fitted & Complete
-                  </Button>
-                )}
-                {user?.role === 'front_desk' && (
-                  <div className="flex gap-2">
-                    {invoice.status === 'quotation' && (
-                      <Button size="sm" variant="outline" onClick={() => handleStatusChange(invoice.id, 'draft')}>
-                        Move to Draft
-                      </Button>
-                    )}
-                    {invoice.status === 'draft' && (
-                      <Button size="sm" variant="outline" onClick={() => handleStatusChange(invoice.id, 'pending_sales')}>
-                        Submit
-                      </Button>
-                    )}
-                  </div>
-                )}
-                {user?.role === 'accounting' && invoice.status === 'completed' && (
-                  <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => handleStatusChange(invoice.id, 'paid')}>
-                    Confirm Payment
-                  </Button>
-                )}
-              </div>
+        <TabsContent value="invoices" className="mt-4">
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="flex items-center justify-between p-4 border-b border-slate-100 bg-slate-50/50">
+              <span className="text-sm font-medium text-slate-600">All Revenue Documents</span>
+              <Select value={filter} onValueChange={(val) => setFilter(val === "all" ? undefined : val)}>
+                <SelectTrigger className="w-[180px] bg-white h-8">
+                  <SelectValue placeholder="Filter by Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Invoices</SelectItem>
+                  <SelectItem value="draft">Drafts</SelectItem>
+                  <SelectItem value="pending_sales">Pending Sales</SelectItem>
+                  <SelectItem value="pending_workshop">Pending Workshop</SelectItem>
+                  <SelectItem value="completed">Completed</SelectItem>
+                  <SelectItem value="paid">Paid</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
-          ))
-        )}
-      </div>
+            {renderTable(invoices?.filter(i => i.status !== 'quotation'))}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="quotations" className="mt-4">
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="p-4 border-b border-slate-100 bg-slate-50/50">
+              <span className="text-sm font-medium text-slate-600">Pending Quotations</span>
+            </div>
+            {renderTable(invoices?.filter(i => i.status === 'quotation'))}
+          </div>
+        </TabsContent>
+      </Tabs>
     </Layout>
   );
 }
@@ -298,7 +249,22 @@ function CreateInvoiceDialog() {
   const addItem = (catalogId: string) => {
     const product = catalog?.find(c => c.id === parseInt(catalogId));
     if (!product) return;
-    setItems([...items, { catalogId: product.id, quantity: 1, price: Number(product.sellPrice), total: Number(product.sellPrice) }]);
+    
+    // Check if item already exists in list
+    const existingIndex = items.findIndex(i => i.catalogId === product.id);
+    if (existingIndex > -1) {
+      const newItems = [...items];
+      newItems[existingIndex].quantity += 1;
+      newItems[existingIndex].total = newItems[existingIndex].quantity * newItems[existingIndex].price;
+      setItems(newItems);
+    } else {
+      setItems([...items, { 
+        catalogId: product.id, 
+        quantity: 1, 
+        price: Number(product.sellPrice), 
+        total: Number(product.sellPrice) 
+      }]);
+    }
   };
 
   const removeItem = (index: number) => {
