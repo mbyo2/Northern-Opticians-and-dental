@@ -341,7 +341,7 @@ export default function AccountingPage() {
                           <TableCell>
                             {payment.method === 'insurance' ? (
                               <span className="text-sm font-medium text-blue-600">
-                                {payment.insuranceType || 'Insurance'}
+                                Insurance
                               </span>
                             ) : (
                               payment.reference || '-'
