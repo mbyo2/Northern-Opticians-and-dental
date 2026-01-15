@@ -50,7 +50,7 @@ export function Layout({ children }: LayoutProps) {
             </div>
             <span>Northern</span>
           </div>
-          <p className="text-xs text-slate-500 mt-1 ml-10 font-medium">Opticians & Dental</p>
+          <p className="text-xs text-slate-500 mt-1 ml-10 font-medium">Opticians & Dental Services</p>
         </div>
 
         <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
@@ -94,7 +94,7 @@ export function Layout({ children }: LayoutProps) {
 
       {/* Mobile Header */}
       <div className="md:hidden fixed top-0 left-0 right-0 bg-white border-b border-slate-200 z-20 px-4 py-3 flex items-center justify-between">
-        <span className="font-bold text-lg text-slate-800">Northern Opticians</span>
+        <span className="font-bold text-lg text-slate-800">Northern Opticians & Dental Services</span>
         <Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
           {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
         </Button>

@@ -50,7 +50,7 @@ export default function LandingPage() {
              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 flex items-center justify-center text-white font-bold">
               N
             </div>
-            <span className="text-xl font-bold text-slate-900 tracking-tight">Northern Opticians</span>
+            <span className="text-xl font-bold text-slate-900 tracking-tight">Northern Opticians & Dental Services</span>
           </div>
           <div className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
             <a href="#services" className="hover:text-primary transition-colors">Services</a>
@@ -281,7 +281,7 @@ export default function LandingPage() {
             <div className="col-span-1 md:col-span-2">
               <div className="flex items-center gap-2 mb-4">
                 <div className="w-8 h-8 rounded bg-blue-600 flex items-center justify-center font-bold">N</div>
-                <span className="text-xl font-bold">Northern Opticians</span>
+                <span className="text-xl font-bold">Northern Opticians & Dental Services</span>
               </div>
               <p className="text-slate-400 max-w-sm">
                 Providing quality optical and dental services to the community since 2010.

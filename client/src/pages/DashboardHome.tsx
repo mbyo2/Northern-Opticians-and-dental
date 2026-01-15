@@ -40,6 +40,10 @@ export default function DashboardHome() {
   const { data: messages } = useQuery<any[]>({
     queryKey: ["/api/contact/list"],
   });
+
+  const siteAppointments = messages?.filter(msg => msg.subject !== "Internal Appointment Request");
+  const canSeeAppointments = user && !['patient', 'accounting', 'workshop'].includes(user.role);
+
   const { data: locations } = useQuery<any[]>({
     queryKey: ["/api/locations"],
   });
@@ -103,31 +107,33 @@ export default function DashboardHome() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {user?.role === 'super_admin' && <AuditLogCard />}
-          <Card className="shadow-sm border-slate-200">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <MessageSquare className="w-5 h-5 text-primary" />
-                Recent Appointment Requests
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {messages?.slice(0, 5).map((msg) => (
-                  <div key={msg.id} className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-sm text-slate-900">{msg.name}</span>
-                      <Badge variant="outline" className="capitalize text-[10px]">{msg.department}</Badge>
+          {canSeeAppointments && (
+            <Card className="shadow-sm border-slate-200">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <MessageSquare className="w-5 h-5 text-primary" />
+                  Recent Site Appointment Requests
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {siteAppointments?.slice(0, 5).map((msg) => (
+                    <div key={msg.id} className="flex flex-col gap-1 p-3 bg-slate-50 rounded-lg border border-slate-100">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-sm text-slate-900">{msg.name}</span>
+                        <Badge variant="outline" className="capitalize text-[10px]">{msg.department}</Badge>
+                      </div>
+                      <span className="text-xs font-medium text-primary">{msg.subject}</span>
+                      <p className="text-sm text-slate-600 line-clamp-2">{msg.message}</p>
                     </div>
-                    <span className="text-xs font-medium text-primary">{msg.subject}</span>
-                    <p className="text-sm text-slate-600 line-clamp-2">{msg.message}</p>
-                  </div>
-                ))}
-                {(!messages || messages.length === 0) && (
-                  <p className="text-sm text-slate-400 text-center py-4">No recent messages</p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+                  ))}
+                  {(!siteAppointments || siteAppointments.length === 0) && (
+                    <p className="text-sm text-slate-400 text-center py-4">No recent site messages</p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          )}
           
           <Card className="shadow-sm border-slate-200">
             <CardHeader>
