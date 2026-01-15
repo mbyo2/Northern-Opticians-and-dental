@@ -82,18 +82,34 @@ export default function InvoicesPage() {
                   <Check className="w-4 h-4" />
                 </Button>
                 {/* Status transitions */}
-                {user?.role === 'super_admin' && (
-                  <>
-                    {invoice.status === 'quotation' && (
-                      <Button size="sm" variant="outline" onClick={() => handleStatusChange(invoice.id, 'draft')}>
-                        Start Sale
-                      </Button>
-                    )}
-                  </>
+                {invoice.status === 'quotation' && (
+                  <Button size="sm" variant="outline" onClick={() => handleConvert(invoice.id)}>
+                    Convert to Invoice
+                  </Button>
                 )}
-                {user?.role === 'front_desk' && invoice.status === 'quotation' && (
-                  <Button size="sm" variant="outline" onClick={() => handleStatusChange(invoice.id, 'draft')}>
-                    Convert
+                {invoice.status === 'draft' && (
+                  <Button size="sm" variant="default" onClick={() => handleStatusChange(invoice.id, 'paid')}>
+                    Mark as Paid
+                  </Button>
+                )}
+                {['pending_optician', 'pending_dentist'].includes(invoice.status) && (
+                  <Button size="sm" variant="outline" onClick={() => {
+                    const notes = prompt("Enter findings/notes for workshop:");
+                    if (notes !== null) {
+                      handleStatusChange(invoice.id, 'pending_workshop', notes);
+                    }
+                  }}>
+                    Move to Workshop
+                  </Button>
+                )}
+                {invoice.status === 'pending_workshop' && (
+                  <Button size="sm" variant="outline" onClick={() => handleStatusChange(invoice.id, 'completed')}>
+                    Complete Job
+                  </Button>
+                )}
+                {invoice.status === 'completed' && (
+                  <Button size="sm" variant="outline" onClick={() => handleStatusChange(invoice.id, 'paid')}>
+                    Finalize Payment
                   </Button>
                 )}
               </div>
@@ -192,12 +208,23 @@ export default function InvoicesPage() {
     printWindow.print();
   };
 
-  const handleStatusChange = (id: number, newStatus: string) => {
-    updateStatus({ id, status: newStatus }, {
+  const handleStatusChange = (id: number, newStatus: string, notes?: string) => {
+    updateStatus({ id, status: newStatus, notes }, {
       onSuccess: () => {
         toast({ title: "Status Updated", description: `Invoice marked as ${newStatus}` });
       }
     });
+  };
+
+  const handleConvert = (id: number) => {
+    apiRequest("POST", `/api/invoices/${id}/convert`, {})
+      .then(() => {
+        toast({ title: "Quotation Converted", description: "Successfully converted to a draft invoice." });
+        queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      })
+      .catch(() => {
+        toast({ variant: "destructive", title: "Error", description: "Failed to convert quotation." });
+      });
   };
 
   return (

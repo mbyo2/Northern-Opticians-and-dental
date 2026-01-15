@@ -193,8 +193,22 @@ export async function registerRoutes(
 
   app.patch(api.invoices.updateStatus.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
-    const updated = await storage.updateInvoiceStatus(Number(req.params.id), req.body.status);
+    const { status, notes } = req.body;
+    const updated = await storage.updateInvoiceStatus(Number(req.params.id), status, notes);
     res.json(updated);
+  });
+
+  app.post("/api/invoices/:id/convert", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const id = parseInt(req.params.id);
+    const invoice = await storage.convertQuotationToInvoice(id);
+    res.json(invoice);
+  });
+
+  app.get("/api/audit-logs", async (req, res) => {
+    if (!req.isAuthenticated() || (req.user as any).role !== 'super_admin') return res.sendStatus(403);
+    const logs = await storage.getAuditLogs();
+    res.json(logs);
   });
 
   // Accounting: Expenses
