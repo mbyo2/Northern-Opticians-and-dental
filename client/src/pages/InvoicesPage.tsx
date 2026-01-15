@@ -522,7 +522,7 @@ export function CreateInvoiceDialog({ initialCustomerId }: { initialCustomerId?:
             <Button variant="outline" onClick={() => handleSubmit(true)} disabled={isPending || items.length === 0 || !selectedCustomer}>
               {isPending ? "Processing..." : "Issue Quotation Only"}
             </Button>
-            <Button className="bg-primary" onClick={() => handleSubmit(false)} disabled={isPending || items.length === 0 || !selectedCustomer}>
+            <Button className="bg-primary hover:bg-blue-600" onClick={() => handleSubmit(false)} disabled={isPending || items.length === 0 || !selectedCustomer}>
               {isPending ? "Creating..." : "Proceed to Department"}
             </Button>
           </div>
