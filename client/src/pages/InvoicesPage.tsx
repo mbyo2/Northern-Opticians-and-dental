@@ -127,63 +127,86 @@ export default function InvoicesPage() {
 
     const itemsHtml = invoice.items?.map((item: any) => `
       <tr>
-        <td style="padding: 8px; border-bottom: 1px solid #eee;">${item.catalogItem?.name || 'Item'}</td>
-        <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: right;">${item.quantity}</td>
-        <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: right;">K${Number(item.price).toFixed(2)}</td>
-        <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: right;">K${(item.quantity * Number(item.price)).toFixed(2)}</td>
+        <td style="padding: 12px; border-bottom: 1px solid #eee;">${item.catalogItem?.name || 'Item'}</td>
+        <td style="padding: 12px; border-bottom: 1px solid #eee; text-align: right;">${item.quantity}</td>
+        <td style="padding: 12px; border-bottom: 1px solid #eee; text-align: right;">K${Number(item.price).toFixed(2)}</td>
+        <td style="padding: 12px; border-bottom: 1px solid #eee; text-align: right;">K${(item.quantity * Number(item.price)).toFixed(2)}</td>
       </tr>
     `).join('') || '';
 
     printWindow.document.write(`
+      <!DOCTYPE html>
       <html>
         <head>
           <title>${invoice.status === 'quotation' ? 'Quotation' : 'Invoice'} ${invoice.invoiceNumber}</title>
           <style>
-            body { font-family: sans-serif; color: #333; line-height: 1.5; padding: 40px; }
-            .header { display: flex; justify-content: space-between; margin-bottom: 40px; }
-            .invoice-title { font-size: 24px; font-weight: bold; color: #2563eb; }
-            .details { margin-bottom: 30px; }
-            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-            th { text-align: left; padding: 8px; border-bottom: 2px solid #ddd; background: #f9fafb; }
-            .totals { margin-top: 30px; text-align: right; }
-            .footer { margin-top: 50px; font-size: 12px; color: #666; text-align: center; border-top: 1px solid #eee; padding-top: 20px; }
+            @page { size: A4; margin: 0; }
+            body { font-family: 'Inter', system-ui, -apple-system, sans-serif; color: #1e293b; line-height: 1.5; padding: 40px; margin: 0; }
+            .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 40px; border-bottom: 2px solid #3b82f6; padding-bottom: 20px; }
+            .company-info h1 { font-size: 24px; font-weight: 800; color: #1e3a8a; margin: 0; letter-spacing: -0.025em; }
+            .company-info p { font-size: 12px; color: #64748b; margin: 2px 0 0 0; font-weight: 500; }
+            .doc-details { text-align: right; }
+            .doc-details h2 { font-size: 28px; font-weight: 800; color: #1e293b; margin: 0; }
+            .doc-details div { font-size: 14px; color: #64748b; margin-top: 4px; font-weight: 600; }
+            
+            .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-bottom: 40px; }
+            .info-box h3 { font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
+            .info-box p { font-size: 14px; margin: 2px 0; color: #1e293b; }
+            
+            table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+            th { text-align: left; padding: 12px; background: #f8fafc; border-bottom: 2px solid #e2e8f0; font-size: 12px; font-weight: 700; color: #475569; text-transform: uppercase; }
+            
+            .totals { margin-top: 30px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+            .total-row { display: flex; justify-content: space-between; width: 250px; font-size: 14px; color: #475569; }
+            .total-final { margin-top: 12px; padding-top: 12px; border-top: 2px solid #e2e8f0; font-size: 20px; font-weight: 800; color: #1e3a8a; }
+            
+            .footer { position: fixed; bottom: 40px; left: 40px; right: 40px; text-align: center; border-top: 1px solid #e2e8f0; padding-top: 20px; font-size: 11px; color: #94a3b8; }
+            @media print { 
+              .no-print { display: none; }
+              body { padding: 40px; }
+              .footer { position: fixed; bottom: 40px; }
+            }
           </style>
         </head>
         <body>
+          <div class="no-print" style="position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #1e293b; color: white; padding: 10px 20px; border-radius: 99px; font-size: 14px; font-weight: 500; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.1);" onclick="window.print()">
+            Click to Download PDF / Print
+          </div>
+
           <div class="header">
-            <div>
-              <div class="invoice-title">NORTHERN OPTICIANS & DENTAL</div>
-              <div>Quality Care Across Zambia</div>
+            <div class="company-info">
+              <h1>NORTHERN OPTICIANS & DENTAL</h1>
+              <p>PROFESSIONAL EYE & DENTAL CARE SERVICES</p>
+              <p>Zambia - Lusaka | Ndola | Kasama</p>
             </div>
-            <div style="text-align: right;">
-              <h2 style="margin: 0;">${invoice.status === 'quotation' ? 'QUOTATION' : 'INVOICE'}</h2>
-              <div># ${invoice.invoiceNumber}</div>
+            <div class="doc-details">
+              <h2>${invoice.status === 'quotation' ? 'QUOTATION' : 'INVOICE'}</h2>
+              <div>No: ${invoice.invoiceNumber}</div>
               <div>Date: ${new Date(invoice.createdAt!).toLocaleDateString()}</div>
             </div>
           </div>
           
-          <div class="details">
-            <div style="display: flex; justify-content: space-between;">
-              <div>
-                <strong>Bill To:</strong><br>
-                ${invoice.customer?.firstName} ${invoice.customer?.lastName}<br>
-                Patient ID: ${invoice.customer?.customerId}<br>
-                Phone: ${invoice.customer?.phone || 'N/A'}
-              </div>
-              <div style="text-align: right;">
-                <strong>Payment Details:</strong><br>
-                Method: ${invoice.paymentMethod || 'Cash'}<br>
-                ${invoice.insuranceType ? `Insurance: ${invoice.insuranceType}<br>Policy: ${invoice.insuranceNumber}` : ''}
-              </div>
+          <div class="info-grid">
+            <div class="info-box">
+              <h3>Patient Information</h3>
+              <p><strong>${invoice.customer?.firstName} ${invoice.customer?.lastName}</strong></p>
+              <p>ID: ${invoice.customer?.customerId}</p>
+              <p>Phone: ${invoice.customer?.phone || 'N/A'}</p>
+            </div>
+            <div class="info-box">
+              <h3>Payment & Service</h3>
+              <p>Method: <span style="text-transform: capitalize;">${invoice.paymentMethod?.replace('_', ' ') || 'Cash'}</span></p>
+              ${invoice.insuranceType ? `<p>Insurance: ${invoice.insuranceType}</p><p>Policy: ${invoice.insuranceNumber}</p>` : ''}
+              <p>Status: <span style="text-transform: capitalize; font-weight: 600;">${invoice.status.replace('_', ' ')}</span></p>
             </div>
           </div>
 
           <table>
             <thead>
               <tr>
-                <th>Description</th>
-                <th style="text-align: right;">Qty</th>
-                <th style="text-align: right;">Price</th>
+                <th>Item / Description</th>
+                <th style="text-align: right;">Quantity</th>
+                <th style="text-align: right;">Unit Price</th>
                 <th style="text-align: right;">Total</th>
               </tr>
             </thead>
@@ -193,20 +216,28 @@ export default function InvoicesPage() {
           </table>
 
           <div class="totals">
-            <div>Subtotal: K${(Number(invoice.totalAmount) - Number(invoice.vatAmount)).toFixed(2)}</div>
-            <div>VAT (16%): K${Number(invoice.vatAmount).toFixed(2)}</div>
-            <div style="font-size: 20px; font-weight: bold; margin-top: 10px;">Total Amount: K${Number(invoice.totalAmount).toFixed(2)}</div>
+            <div class="total-row">
+              <span>Subtotal</span>
+              <span>K${(Number(invoice.totalAmount) - Number(invoice.vatAmount)).toFixed(2)}</span>
+            </div>
+            <div class="total-row">
+              <span>VAT (16.0%)</span>
+              <span>K${Number(invoice.vatAmount).toFixed(2)}</span>
+            </div>
+            <div class="total-row total-final">
+              <span>Grand Total</span>
+              <span>K${Number(invoice.totalAmount).toFixed(2)}</span>
+            </div>
           </div>
 
           <div class="footer">
-            ${invoice.status === 'quotation' ? 'This is a quotation valid for 30 days.' : 'Payment received with thanks.'}<br>
-            Thank you for choosing Northern Opticians & Dental Services.
+            <p>${invoice.status === 'quotation' ? 'This quotation is valid for 30 days from the date of issue.' : 'Official receipt - thank you for your payment.'}</p>
+            <p>&copy; ${new Date().getFullYear()} Northern Opticians & Dental Services. All rights reserved.</p>
           </div>
         </body>
       </html>
     `);
     printWindow.document.close();
-    printWindow.print();
   };
 
   const handleStatusChange = (id: number, newStatus: string, notes?: string) => {
