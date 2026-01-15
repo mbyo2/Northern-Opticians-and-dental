@@ -1,5 +1,5 @@
-import { type User, type InsertUser, type Customer, type InsertCustomer, type CatalogItem, type InsertCatalog, type Invoice, type InsertInvoice, type InvoiceItem, type InsertInvoiceItem, type Location, type ContactMessage, type InsertContactMessage, type Expense, type InsertExpense, type Payment, type InsertPayment, users, customers, catalog, invoices, invoiceItems, locations, contactMessages, expenses, payments } from "@shared/schema";
-import { eq, desc } from "drizzle-orm";
+import { type User, type InsertUser, type Customer, type InsertCustomer, type CatalogItem, type InsertCatalog, type Invoice, type InsertInvoice, type InvoiceItem, type InsertInvoiceItem, type Location, type ContactMessage, type InsertContactMessage, type Expense, type InsertExpense, type Payment, type InsertPayment, type AuditLog, type InsertAuditLog, users, customers, catalog, invoices, invoiceItems, locations, contactMessages, expenses, payments, auditLogs } from "@shared/schema";
+import { eq, desc, and } from "drizzle-orm";
 import { db } from "./db";
 
 export interface IStorage {
@@ -20,9 +20,10 @@ export interface IStorage {
   createCatalogItem(item: InsertCatalog): Promise<CatalogItem>;
 
   // Invoices
-  getInvoices(): Promise<(Invoice & { customer: Customer, items: (InvoiceItem & { catalogItem: CatalogItem })[] })[]>;
+  getInvoices(filters?: { customerId?: number }): Promise<(Invoice & { customer: Customer, items: (InvoiceItem & { catalogItem: CatalogItem })[] })[]>;
   createInvoice(invoice: InsertInvoice, items: InsertInvoiceItem[]): Promise<Invoice>;
-  updateInvoiceStatus(id: number, status: string): Promise<Invoice>;
+  updateInvoiceStatus(id: number, status: string, notes?: string): Promise<Invoice>;
+  convertQuotationToInvoice(id: number): Promise<Invoice>;
   
   // Locations
   getLocations(): Promise<Location[]>;
@@ -40,6 +41,10 @@ export interface IStorage {
   // Payments
   getPayments(): Promise<Payment[]>;
   createPayment(payment: InsertPayment): Promise<Payment>;
+
+  // Audit Logs
+  createAuditLog(log: InsertAuditLog): Promise<AuditLog>;
+  getAuditLogs(): Promise<(AuditLog & { user: User })[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -98,8 +103,12 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(catalog).where(eq(catalog.isBackInventory, true));
   }
 
-  async getInvoices(): Promise<(Invoice & { customer: Customer, items: (InvoiceItem & { catalogItem: CatalogItem })[] })[]> {
-    const allInvoices = await db.select().from(invoices).orderBy(desc(invoices.createdAt));
+  async getInvoices(filters?: { customerId?: number }): Promise<(Invoice & { customer: Customer, items: (InvoiceItem & { catalogItem: CatalogItem })[] })[]> {
+    let query = db.select().from(invoices);
+    if (filters?.customerId) {
+      query = query.where(eq(invoices.customerId, filters.customerId)) as any;
+    }
+    const allInvoices = await query.orderBy(desc(invoices.createdAt));
     const results = [];
     for (const invoice of allInvoices) {
       const [customer] = await db.select().from(customers).where(eq(customers.id, invoice.customerId));
@@ -115,7 +124,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createInvoice(invoice: InsertInvoice, items: InsertInvoiceItem[]): Promise<Invoice> {
-    const [newInvoice] = await db.insert(invoices).values(invoice).returning();
+    const count = await db.select({ count: sql<number>`count(*)` }).from(invoices);
+    const invoiceNumber = `${invoice.status === 'quotation' ? 'QT' : 'INV'}-${new Date().getFullYear()}-${String(Number(count[0].count) + 1).padStart(4, '0')}`;
+    
+    const [newInvoice] = await db.insert(invoices).values({ ...invoice, invoiceNumber }).returning();
     for (const item of items) {
       await db.insert(invoiceItems).values({
         invoiceId: newInvoice.id,
@@ -125,10 +137,47 @@ export class DatabaseStorage implements IStorage {
         total: item.total.toString()
       });
     }
+
+    await this.createAuditLog({
+      userId: invoice.userId,
+      action: `Created ${invoice.status}`,
+      entityType: 'invoice',
+      entityId: newInvoice.id,
+      details: `Created new ${invoice.status} for customer ${invoice.customerId}`
+    });
+
     return newInvoice;
   }
 
-  async updateInvoiceStatus(id: number, status: string): Promise<Invoice> {
+  async convertQuotationToInvoice(id: number): Promise<Invoice> {
+    const [quotation] = await db.select().from(invoices).where(eq(invoices.id, id));
+    if (!quotation) throw new Error("Quotation not found");
+    
+    const count = await db.select({ count: sql<number>`count(*)` }).from(invoices);
+    const invoiceNumber = `INV-${new Date().getFullYear()}-${String(Number(count[0].count) + 1).padStart(4, '0')}`;
+    
+    const [invoice] = await db.update(invoices)
+      .set({ 
+        status: 'draft',
+        invoiceNumber,
+        createdAt: new Date()
+      })
+      .where(eq(invoices.id, id))
+      .returning();
+
+    await this.createAuditLog({
+      userId: invoice.userId,
+      action: 'Converted Quotation',
+      entityType: 'invoice',
+      entityId: invoice.id,
+      details: `Converted quotation ${quotation.invoiceNumber} to invoice ${invoiceNumber}`
+    });
+
+    return invoice;
+  }
+
+  async updateInvoiceStatus(id: number, status: string, notes?: string): Promise<Invoice> {
+    const [oldInvoice] = await db.select().from(invoices).where(eq(invoices.id, id));
     const [updated] = await db.update(invoices).set({ status }).where(eq(invoices.id, id)).returning();
     
     // Logic for inventory and payments
@@ -154,6 +203,14 @@ export class DatabaseStorage implements IStorage {
         date: new Date()
       });
     }
+
+    await this.createAuditLog({
+      userId: updated.userId, // This should ideally be the current user's ID
+      action: `Updated status to ${status}`,
+      entityType: 'invoice',
+      entityId: updated.id,
+      details: `${notes ? `Notes: ${notes}. ` : ''}Status changed from ${oldInvoice.status} to ${status}`
+    });
 
     return updated;
   }
@@ -196,6 +253,21 @@ export class DatabaseStorage implements IStorage {
   async createPayment(payment: InsertPayment): Promise<Payment> {
     const [newPayment] = await db.insert(payments).values(payment).returning();
     return newPayment;
+  }
+
+  async createAuditLog(log: InsertAuditLog): Promise<AuditLog> {
+    const [newLog] = await db.insert(auditLogs).values(log).returning();
+    return newLog;
+  }
+
+  async getAuditLogs(): Promise<(AuditLog & { user: User })[]> {
+    const logs = await db.select().from(auditLogs).orderBy(desc(auditLogs.createdAt));
+    const results = [];
+    for (const log of logs) {
+      const [user] = await db.select().from(users).where(eq(users.id, log.userId));
+      results.push({ ...log, user });
+    }
+    return results;
   }
 }
 

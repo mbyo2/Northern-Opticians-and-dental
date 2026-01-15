@@ -153,6 +153,24 @@ export const payments = pgTable("payments", {
   date: timestamp("date").defaultNow().notNull(),
 });
 
+// === AUDIT LOGS ===
+export const auditLogs = pgTable("audit_logs", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  action: text("action").notNull(),
+  entityType: text("entity_type").notNull(), // 'invoice', 'customer', 'catalog', etc.
+  entityId: integer("entity_id"),
+  details: text("details"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const auditLogsRelations = relations(auditLogs, ({ one }) => ({
+  user: one(users, {
+    fields: [auditLogs.userId],
+    references: [users.id],
+  }),
+}));
+
 // === ZOD SCHEMAS ===
 export const insertLocationSchema = createInsertSchema(locations);
 export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true });
@@ -163,6 +181,7 @@ export const insertInvoiceItemSchema = createInsertSchema(invoiceItems).omit({ i
 export const insertContactMessageSchema = createInsertSchema(contactMessages).omit({ id: true, createdAt: true });
 export const insertExpenseSchema = createInsertSchema(expenses).omit({ id: true, date: true });
 export const insertPaymentSchema = createInsertSchema(payments).omit({ id: true, date: true });
+export const insertAuditLogSchema = createInsertSchema(auditLogs).omit({ id: true, createdAt: true });
 
 // === TYPES ===
 export type Location = typeof locations.$inferSelect;
@@ -174,6 +193,7 @@ export type InvoiceItem = typeof invoiceItems.$inferSelect;
 export type ContactMessage = typeof contactMessages.$inferSelect;
 export type Expense = typeof expenses.$inferSelect;
 export type Payment = typeof payments.$inferSelect;
+export type AuditLog = typeof auditLogs.$inferSelect;
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
@@ -183,5 +203,6 @@ export type InsertInvoiceItem = z.infer<typeof insertInvoiceItemSchema>;
 export type InsertContactMessage = z.infer<typeof insertContactMessageSchema>;
 export type InsertExpense = z.infer<typeof insertExpenseSchema>;
 export type InsertPayment = z.infer<typeof insertPaymentSchema>;
+export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
 
 export type LoginRequest = { username: string; password: string };
