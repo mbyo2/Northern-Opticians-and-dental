@@ -1,5 +1,5 @@
 import { type User, type InsertUser, type Customer, type InsertCustomer, type CatalogItem, type InsertCatalog, type Invoice, type InsertInvoice, type InvoiceItem, type InsertInvoiceItem, type Location, type ContactMessage, type InsertContactMessage, type Expense, type InsertExpense, type Payment, type InsertPayment, type AuditLog, type InsertAuditLog, users, customers, catalog, invoices, invoiceItems, locations, contactMessages, expenses, payments, auditLogs } from "@shared/schema";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, sql } from "drizzle-orm";
 import { db } from "./db";
 
 export interface IStorage {
