@@ -102,6 +102,7 @@ export default function DashboardHome() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {user?.role === 'super_admin' && <AuditLogCard />}
           <Card className="shadow-sm border-slate-200">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -164,6 +165,40 @@ export default function DashboardHome() {
         </div>
       </div>
     </Layout>
+  );
+}
+
+function AuditLogCard() {
+  const { data: logs } = useQuery<any[]>({
+    queryKey: ["/api/audit-logs"],
+  });
+
+  return (
+    <Card className="shadow-sm border-slate-200">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Activity className="w-5 h-5 text-primary" />
+          System Audit Logs
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-4 max-h-[400px] overflow-y-auto">
+          {logs?.map((log) => (
+            <div key={log.id} className="text-xs p-2 bg-slate-50 rounded border border-slate-100">
+              <div className="flex justify-between items-start mb-1">
+                <span className="font-bold text-slate-700">{log.user?.name}</span>
+                <span className="text-slate-400">{new Date(log.createdAt).toLocaleString()}</span>
+              </div>
+              <p className="font-medium text-slate-900">{log.action}</p>
+              <p className="text-slate-500 mt-1">{log.details}</p>
+            </div>
+          ))}
+          {(!logs || logs.length === 0) && (
+            <p className="text-sm text-slate-400 text-center py-4">No activity logs found</p>
+          )}
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 

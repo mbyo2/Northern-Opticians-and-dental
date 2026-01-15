@@ -1,5 +1,6 @@
 import { Layout } from "@/components/Layout";
 import { useCustomers, useCreateCustomer } from "@/hooks/use-customers";
+import { useInvoices } from "@/hooks/use-invoices";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,13 +9,17 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertCustomerSchema } from "@shared/schema";
-import { Search, Plus, UserPlus, Phone, MapPin } from "lucide-react";
-import type { InsertCustomer } from "@shared/schema";
+import { Search, Plus, UserPlus, Phone, MapPin, History, FileText } from "lucide-react";
+import type { InsertCustomer, Customer, Invoice } from "@shared/schema";
+import { StatusBadge } from "@/components/StatusBadge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CreateInvoiceDialog } from "./InvoicesPage";
 
 export default function CustomersPage() {
   const [search, setSearch] = useState("");
   const { data: customers, isLoading } = useCustomers(search);
   const [isOpen, setIsOpen] = useState(false);
+  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
 
   return (
     <Layout>
@@ -41,7 +46,7 @@ export default function CustomersPage() {
         {isLoading ? (
           <div className="col-span-full text-center py-12 text-slate-500">Loading patients...</div>
         ) : customers?.map((customer) => (
-          <div key={customer.id} className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all group">
+          <div key={customer.id} className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all group cursor-pointer" onClick={() => setSelectedCustomer(customer)}>
             <div className="flex justify-between items-start mb-4">
               <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center text-lg font-bold group-hover:bg-blue-600 group-hover:text-white transition-colors">
                 {customer.firstName[0]}{customer.lastName[0]}
@@ -75,7 +80,89 @@ export default function CustomersPage() {
           </div>
         )}
       </div>
+
+      <Dialog open={!!selectedCustomer} onOpenChange={(open) => !open && setSelectedCustomer(null)}>
+        <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
+          {selectedCustomer && <CustomerDetails customer={selectedCustomer} />}
+        </DialogContent>
+      </Dialog>
     </Layout>
+  );
+}
+
+function CustomerDetails({ customer }: { customer: Customer }) {
+  const { data: allInvoices } = useInvoices();
+  const invoices = allInvoices?.filter(inv => inv.customerId === customer.id) || [];
+
+  return (
+    <div className="space-y-6">
+      <DialogHeader>
+        <div className="flex justify-between items-start">
+          <div>
+            <DialogTitle className="text-2xl font-bold">{customer.firstName} {customer.lastName}</DialogTitle>
+            <p className="text-slate-500">Patient ID: {customer.customerId}</p>
+          </div>
+          <CreateInvoiceDialog initialCustomerId={customer.id.toString()} />
+        </div>
+      </DialogHeader>
+
+      <div className="grid grid-cols-2 gap-4">
+        <Card className="shadow-none border-slate-100">
+          <CardHeader className="py-3 px-4">
+            <CardTitle className="text-sm font-medium flex items-center gap-2">
+              <Phone className="w-4 h-4 text-slate-400" /> Contact Info
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="px-4 pb-4">
+            <p className="text-sm">{customer.phone || "N/A"}</p>
+            <p className="text-sm text-slate-500">{customer.email || "No email"}</p>
+          </CardContent>
+        </Card>
+        <Card className="shadow-none border-slate-100">
+          <CardHeader className="py-3 px-4">
+            <CardTitle className="text-sm font-medium flex items-center gap-2">
+              <MapPin className="w-4 h-4 text-slate-400" /> Address
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="px-4 pb-4">
+            <p className="text-sm">{customer.address || "No address provided"}</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="space-y-4">
+        <h4 className="font-bold text-slate-900 flex items-center gap-2">
+          <History className="w-5 h-5 text-primary" />
+          Patient History
+        </h4>
+        <div className="border rounded-xl overflow-hidden">
+          <div className="grid grid-cols-5 gap-4 p-3 bg-slate-50 border-b text-xs font-semibold text-slate-500 uppercase">
+            <div className="col-span-1">Date</div>
+            <div className="col-span-1">Number</div>
+            <div className="col-span-2">Items</div>
+            <div className="col-span-1">Status</div>
+          </div>
+          <div className="divide-y">
+            {invoices.length === 0 ? (
+              <p className="text-center py-8 text-sm text-slate-400">No history found.</p>
+            ) : invoices.map(inv => (
+              <div key={inv.id} className="grid grid-cols-5 gap-4 p-3 items-center hover:bg-slate-50 transition-colors">
+                <div className="text-sm text-slate-600">
+                  {new Date(inv.createdAt!).toLocaleDateString()}
+                </div>
+                <div className="font-mono text-sm">{inv.invoiceNumber}</div>
+                <div className="col-span-2 text-sm text-slate-600 truncate">
+                  {inv.items?.map((i: any) => i.catalogItem?.name).join(", ")}
+                </div>
+                <div>
+                  <StatusBadge status={inv.status} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 

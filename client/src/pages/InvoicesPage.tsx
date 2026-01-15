@@ -3,16 +3,17 @@ import { useInvoices, useCreateInvoice, useUpdateInvoiceStatus } from "@/hooks/u
 import { useCustomers } from "@/hooks/use-customers";
 import { useCatalog } from "@/hooks/use-catalog";
 import { useAuth } from "@/hooks/use-auth";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { StatusBadge } from "@/components/StatusBadge";
-import { Plus, Check, Clock, AlertCircle, ShoppingCart, Download } from "lucide-react";
+import { Plus, Check, Clock, AlertCircle, ShoppingCart, Download, FileText } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
 export default function InvoicesPage() {
   const { user } = useAuth();
@@ -290,7 +291,7 @@ export default function InvoicesPage() {
   );
 }
 
-function CreateInvoiceDialog() {
+export function CreateInvoiceDialog({ initialCustomerId }: { initialCustomerId?: string }) {
   const [open, setOpen] = useState(false);
   const { data: customers } = useCustomers();
   const { user } = useAuth();
@@ -298,12 +299,18 @@ function CreateInvoiceDialog() {
   const { data: catalog } = useCatalog();
   const { mutate, isPending } = useCreateInvoice();
   
-  const [selectedCustomer, setSelectedCustomer] = useState<string>("");
+  const [selectedCustomer, setSelectedCustomer] = useState<string>(initialCustomerId || "");
   const [targetDept, setTargetDept] = useState<string>("direct_sale");
   const [paymentMethod, setPaymentMethod] = useState<string>("cash");
   const [insuranceType, setInsuranceType] = useState<string>("");
   const [insuranceNumber, setInsuranceNumber] = useState<string>("");
   const [items, setItems] = useState<Array<{ catalogId: number, quantity: number, price: number, total: number }>>([]);
+
+  useEffect(() => {
+    if (initialCustomerId) {
+      setSelectedCustomer(initialCustomerId);
+    }
+  }, [initialCustomerId]);
 
   const addItem = (catalogId: string) => {
     const product = catalog?.find(c => c.id === parseInt(catalogId));
