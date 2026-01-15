@@ -80,7 +80,7 @@ export default function InvoicesPage() {
               </div>
               <div className="col-span-1 flex gap-1">
                 <Button size="icon" variant="ghost" onClick={() => printInvoice(invoice)} title="Print">
-                  <Check className="w-4 h-4" />
+                  <Download className="w-4 h-4" />
                 </Button>
                 {/* Status transitions */}
                 {invoice.status === 'quotation' && (
@@ -111,6 +111,11 @@ export default function InvoicesPage() {
                 {invoice.status === 'completed' && (
                   <Button size="sm" variant="outline" onClick={() => handleStatusChange(invoice.id, 'paid')}>
                     Finalize Payment
+                  </Button>
+                )}
+                {invoice.status === 'pending_sales' && (
+                  <Button size="sm" variant="default" onClick={() => handleStatusChange(invoice.id, 'paid')}>
+                    Process Payment
                   </Button>
                 )}
               </div>
