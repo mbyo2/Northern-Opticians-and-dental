@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Customer, type InsertCustomer, type CatalogItem, type InsertCatalog, type Invoice, type InsertInvoice, type InvoiceItem, type InsertInvoiceItem, type Location, type ContactMessage, type InsertContactMessage, type Expense, type InsertExpense, type Payment, type InsertPayment, type AuditLog, type InsertAuditLog, users, customers, catalog, invoices, invoiceItems, locations, contactMessages, expenses, payments, auditLogs } from "@shared/schema";
+import { type User, type InsertUser, type Customer, type InsertCustomer, type CatalogItem, type InsertCatalog, type Invoice, type InsertInvoice, type InvoiceItem, type InsertInvoiceItem, type Location, type ContactMessage, type InsertContactMessage, type Expense, type InsertExpense, type Payment, type InsertPayment, type AuditLog, type InsertAuditLog, type Account, type InsertAccount, type LedgerEntry, type InsertLedgerEntry, type BankStatement, type BankStatementLine, type InsertBankStatement, type InsertBankStatementLine, users, customers, catalog, invoices, invoiceItems, locations, contactMessages, expenses, payments, auditLogs, accounts, ledgerEntries, bankStatements, bankStatementLines } from "@shared/schema";
 import { eq, desc, and, sql } from "drizzle-orm";
 import { db } from "./db";
 
@@ -45,6 +45,18 @@ export interface IStorage {
   // Audit Logs
   createAuditLog(log: InsertAuditLog): Promise<AuditLog>;
   getAuditLogs(): Promise<(AuditLog & { user: User })[]>;
+
+  // Accounting: Chart of Accounts
+  getAccounts(): Promise<Account[]>;
+  createAccount(account: InsertAccount): Promise<Account>;
+  
+  // Accounting: Ledger Entries
+  getLedgerEntries(filters?: { accountId?: number, locationId?: string }): Promise<(LedgerEntry & { account: Account })[]>;
+  createLedgerEntry(entry: InsertLedgerEntry): Promise<LedgerEntry>;
+  
+  // Accounting: Bank Recon
+  getBankStatements(): Promise<BankStatement[]>;
+  createBankStatement(statement: InsertBankStatement, lines: InsertBankStatementLine[]): Promise<BankStatement>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -268,6 +280,47 @@ export class DatabaseStorage implements IStorage {
       results.push({ ...log, user });
     }
     return results;
+  }
+
+  // Accounting Implementations
+  async getAccounts(): Promise<Account[]> {
+    return await db.select().from(accounts).orderBy(accounts.code);
+  }
+
+  async createAccount(account: InsertAccount): Promise<Account> {
+    const [newAccount] = await db.insert(accounts).values(account).returning();
+    return newAccount;
+  }
+
+  async getLedgerEntries(filters?: { accountId?: number, locationId?: string }): Promise<(LedgerEntry & { account: Account })[]> {
+    let query = db.select().from(ledgerEntries);
+    if (filters?.accountId) query = query.where(eq(ledgerEntries.accountId, filters.accountId)) as any;
+    if (filters?.locationId) query = query.where(eq(ledgerEntries.locationId, filters.locationId)) as any;
+    
+    const entries = await query.orderBy(desc(ledgerEntries.date));
+    const results = [];
+    for (const entry of entries) {
+      const [account] = await db.select().from(accounts).where(eq(accounts.id, entry.accountId));
+      results.push({ ...entry, account });
+    }
+    return results;
+  }
+
+  async createLedgerEntry(entry: InsertLedgerEntry): Promise<LedgerEntry> {
+    const [newEntry] = await db.insert(ledgerEntries).values(entry).returning();
+    return newEntry;
+  }
+
+  async getBankStatements(): Promise<BankStatement[]> {
+    return await db.select().from(bankStatements).orderBy(desc(bankStatements.statementDate));
+  }
+
+  async createBankStatement(statement: InsertBankStatement, lines: InsertBankStatementLine[]): Promise<BankStatement> {
+    const [newStatement] = await db.insert(bankStatements).values(statement).returning();
+    for (const line of lines) {
+      await db.insert(bankStatementLines).values({ ...line, statementId: newStatement.id });
+    }
+    return newStatement;
   }
 }
 

@@ -89,11 +89,17 @@ export async function registerRoutes(
     await storage.createUser({ username: "patient", password: passwordHash, role: "patient", locationId: "lusaka-main", name: "John Doe" });
 
     // Seed Catalog
-    await storage.createCatalogItem({ name: "Premium Eye Frames", category: "eye_product", costPrice: "120", sellPrice: "300", wholesalePrice: "250", vatRate: "0.16", allowedLocations: ['lusaka-main', 'ndola-branch', 'kasama-clinic'], isWholesale: false });
-    await storage.createCatalogItem({ name: "Standard Eye Lenses", category: "eye_product", costPrice: "80", sellPrice: "200", wholesalePrice: "160", vatRate: "0.16", allowedLocations: ['lusaka-main', 'ndola-branch', 'kasama-clinic'], isWholesale: false });
-    await storage.createCatalogItem({ name: "Complete Eye Exam", category: "eye_service", costPrice: "0", sellPrice: "150", wholesalePrice: "120", vatRate: "0.16", allowedLocations: ['lusaka-main', 'ndola-branch', 'kasama-clinic'], isWholesale: false });
-    await storage.createCatalogItem({ name: "Dental Cleaning", category: "dental_service", costPrice: "0", sellPrice: "180", wholesalePrice: "140", vatRate: "0.16", allowedLocations: ['lusaka-main', 'ndola-branch'], isWholesale: false });
-    await storage.createCatalogItem({ name: "Bulk Eye Frames (50+)", category: "eye_product", costPrice: "100", sellPrice: "250", wholesalePrice: "200", vatRate: "0.16", allowedLocations: ['lusaka-main', 'ndola-branch', 'kasama-clinic'], isWholesale: true });
+    await storage.createCatalogItem({ name: "Premium Eye Frames", category: "eye_product", costPrice: "120", sellPrice: "300", wholesalePrice: "250", vatRate: "0.16", allowedLocations: ['lusaka-main', 'ndola-branch', 'kasama-clinic'], isWholesale: false, isBackInventory: false });
+    await storage.createCatalogItem({ name: "Standard Eye Lenses", category: "eye_product", costPrice: "80", sellPrice: "200", wholesalePrice: "160", vatRate: "0.16", allowedLocations: ['lusaka-main', 'ndola-branch', 'kasama-clinic'], isWholesale: false, isBackInventory: false });
+    await storage.createCatalogItem({ name: "Complete Eye Exam", category: "eye_service", costPrice: "0", sellPrice: "150", wholesalePrice: "120", vatRate: "0.16", allowedLocations: ['lusaka-main', 'ndola-branch', 'kasama-clinic'], isWholesale: false, isBackInventory: false });
+    await storage.createCatalogItem({ name: "Dental Cleaning", category: "dental_service", costPrice: "0", sellPrice: "180", wholesalePrice: "140", vatRate: "0.16", allowedLocations: ['lusaka-main', 'ndola-branch'], isWholesale: false, isBackInventory: false });
+    await storage.createCatalogItem({ name: "Bulk Eye Frames (50+)", category: "eye_product", costPrice: "100", sellPrice: "250", wholesalePrice: "200", vatRate: "0.16", allowedLocations: ['lusaka-main', 'ndola-branch', 'kasama-clinic'], isWholesale: true, isBackInventory: false });
+
+    // Seed Accounting
+    const cashAcc = await storage.createAccount({ code: "1010", name: "Cash on Hand", type: "asset", description: "Cash in clinic registers", isActive: true });
+    const salesAcc = await storage.createAccount({ code: "4010", name: "Service Revenue", type: "revenue", description: "Income from dental and optician services", isActive: true });
+    
+    await storage.createLedgerEntry({ accountId: cashAcc.id, description: "Initial balance", debit: "1000", credit: "0", userId: 1, locationId: "lusaka-main" });
     
     // Seed Customer
     await storage.createCustomer({ customerId: "CUST001", type: "retail", firstName: "John", lastName: "Doe", phone: "0977000000", email: "patient1@example.com", preferredLocation: "lusaka-main" });
@@ -312,6 +318,46 @@ export async function registerRoutes(
     }
     
     res.json(messages);
+  });
+
+  // Accounting API
+  app.get("/api/accounts", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const accounts = await storage.getAccounts();
+    res.json(accounts);
+  });
+
+  app.post("/api/accounts", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const account = await storage.createAccount(req.body);
+    res.status(201).json(account);
+  });
+
+  app.get("/api/ledger", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const { accountId, locationId } = req.query;
+    const entries = await storage.getLedgerEntries({ 
+      accountId: accountId ? Number(accountId) : undefined,
+      locationId: locationId as string
+    });
+    res.json(entries);
+  });
+
+  app.post("/api/ledger", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const user = req.user as any;
+    const entry = await storage.createLedgerEntry({ 
+      ...req.body, 
+      userId: user.id,
+      locationId: user.locationId 
+    });
+    res.status(201).json(entry);
+  });
+
+  app.get("/api/bank-statements", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const statements = await storage.getBankStatements();
+    res.json(statements);
   });
 
   return httpServer;

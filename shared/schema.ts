@@ -240,17 +240,46 @@ export const bankStatementLines = pgTable("bank_statement_lines", {
 });
 
 // === ZOD SCHEMAS ===
+export const insertLocationSchema = createInsertSchema(locations);
+export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true });
+export const insertCustomerSchema = createInsertSchema(customers).omit({ id: true, createdAt: true });
+export const insertCatalogSchema = createInsertSchema(catalog).omit({ id: true });
+export const insertInvoiceSchema = createInsertSchema(invoices).omit({ id: true, invoiceNumber: true, createdAt: true });
+export const insertInvoiceItemSchema = createInsertSchema(invoiceItems).omit({ id: true });
+export const insertContactMessageSchema = createInsertSchema(contactMessages).omit({ id: true, createdAt: true });
+export const insertExpenseSchema = createInsertSchema(expenses).omit({ id: true, date: true });
+export const insertPaymentSchema = createInsertSchema(payments).omit({ id: true, date: true });
+export const insertAuditLogSchema = createInsertSchema(auditLogs).omit({ id: true, createdAt: true });
 export const insertAccountSchema = createInsertSchema(accounts).omit({ id: true, createdAt: true });
 export const insertLedgerEntrySchema = createInsertSchema(ledgerEntries).omit({ id: true, date: true });
 export const insertBankStatementSchema = createInsertSchema(bankStatements).omit({ id: true, createdAt: true });
 export const insertBankStatementLineSchema = createInsertSchema(bankStatementLines).omit({ id: true });
 
 // === TYPES ===
+export type Location = typeof locations.$inferSelect;
+export type User = typeof users.$inferSelect;
+export type Customer = typeof customers.$inferSelect;
+export type CatalogItem = typeof catalog.$inferSelect;
+export type Invoice = typeof invoices.$inferSelect;
+export type InvoiceItem = typeof invoiceItems.$inferSelect;
+export type ContactMessage = typeof contactMessages.$inferSelect;
+export type Expense = typeof expenses.$inferSelect;
+export type Payment = typeof payments.$inferSelect;
+export type AuditLog = typeof auditLogs.$inferSelect;
 export type Account = typeof accounts.$inferSelect;
 export type LedgerEntry = typeof ledgerEntries.$inferSelect;
 export type BankStatement = typeof bankStatements.$inferSelect;
 export type BankStatementLine = typeof bankStatementLines.$inferSelect;
 
+export type InsertUser = z.infer<typeof insertUserSchema>;
+export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
+export type InsertCatalog = z.infer<typeof insertCatalogSchema>;
+export type InsertInvoice = z.infer<typeof insertInvoiceSchema>;
+export type InsertInvoiceItem = z.infer<typeof insertInvoiceItemSchema>;
+export type InsertContactMessage = z.infer<typeof insertContactMessageSchema>;
+export type InsertExpense = z.infer<typeof insertExpenseSchema>;
+export type InsertPayment = z.infer<typeof insertPaymentSchema>;
+export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
 export type InsertAccount = z.infer<typeof insertAccountSchema>;
 export type InsertLedgerEntry = z.infer<typeof insertLedgerEntrySchema>;
 export type InsertBankStatement = z.infer<typeof insertBankStatementSchema>;

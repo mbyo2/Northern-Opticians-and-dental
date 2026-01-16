@@ -27,9 +27,9 @@ export function Layout({ children }: LayoutProps) {
   // Simple role-based link visibility
   const links = [
     { href: "/dashboard", label: "Overview", icon: LayoutDashboard, roles: ["super_admin", "front_desk", "sales", "workshop", "accounting"] },
+    { href: "/dashboard/accounting", label: "Accounting", icon: Receipt, roles: ["super_admin", "accounting"] },
     { href: "/dashboard/customers", label: "Patients & Customers", icon: Users, roles: ["super_admin", "front_desk", "sales"] },
     { href: "/dashboard/invoices", label: "Invoices & Sales", icon: FileText, roles: ["super_admin", "front_desk", "sales", "accounting"] },
-    { href: "/dashboard/accounting", label: "Accounting", icon: Receipt, roles: ["super_admin", "accounting"] },
     { href: "/dashboard/users", label: "User Management", icon: Users, roles: ["super_admin"] },
     { href: "/dashboard/workshop", label: "Workshop Jobs", icon: Settings, roles: ["super_admin", "workshop"] },
     { href: "/dashboard/catalog", label: "Product Catalog", icon: Package, roles: ["super_admin", "sales"] },
