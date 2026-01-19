@@ -63,7 +63,7 @@ export const catalog = pgTable("catalog", {
   sellPrice: decimal("sell_price").notNull(),
   wholesalePrice: decimal("wholesale_price"),
   stockQuantity: integer("stock_quantity").notNull().default(0),
-  vatRate: decimal("vat_rate").default("0.16").notNull(),
+  vatRate: decimal("vat_rate").default("0").notNull(),
   allowedLocations: text("allowed_locations").array(),
   isWholesale: boolean("is_wholesale").default(false),
   isBackInventory: boolean("is_back_inventory").default(false).notNull(),
@@ -81,7 +81,7 @@ export const invoices = pgTable("invoices", {
   totalAmount: decimal("total_amount").notNull(),
   vatAmount: decimal("vat_amount").notNull(),
   paymentMethod: text("payment_method"), // 'cash', 'mobile_money', 'card', 'insurance'
-  insuranceType: text("insurance_type"), 
+  insuranceType: text("insurance_type"),
   insuranceNumber: text("insurance_number"),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -127,6 +127,7 @@ export const contactMessages = pgTable("contact_messages", {
   subject: text("subject").notNull(),
   message: text("message").notNull(),
   department: text("department").notNull().default("general"), // 'general', 'optician', 'dental'
+  locationId: text("location_id").references(() => locations.id),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -239,6 +240,85 @@ export const bankStatementLines = pgTable("bank_statement_lines", {
   ledgerEntryId: integer("ledger_entry_id").references(() => ledgerEntries.id),
 });
 
+// === PAYROLL ===
+export const employees = pgTable("employees", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  position: text("position").notNull(),
+  nrc: text("nrc").notNull(),
+  basicSalary: decimal("basic_salary").notNull(),
+  bankName: text("bank_name"),
+  accountNumber: text("account_number"),
+  locationId: text("location_id").references(() => locations.id).notNull(),
+  isActive: boolean("is_active").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const payroll = pgTable("payroll", {
+  id: serial("id").primaryKey(),
+  employeeId: integer("employee_id").references(() => employees.id).notNull(),
+  period: text("period").notNull(), // e.g., "2026-01"
+  grossPay: decimal("gross_pay").notNull(),
+  napsa: decimal("napsa").notNull(),
+  paye: decimal("paye").notNull(),
+  sdl: decimal("sdl").notNull().default("0"),
+  nhimaEmployee: decimal("nhima_employee").notNull().default("0"),
+  nhimaEmployer: decimal("nhima_employer").notNull().default("0"),
+  netPay: decimal("net_pay").notNull(),
+  status: text("status").default("pending").notNull(), // pending, paid
+  paidAt: timestamp("paid_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// === CLINICAL RECORDS ===
+export const clinicalRecords = pgTable("clinical_records", {
+  id: serial("id").primaryKey(),
+  customerId: integer("customer_id").references(() => customers.id).notNull(),
+  userId: integer("user_id").references(() => users.id).notNull(), // Provider
+  type: text("type").notNull(), // 'optician_note', 'dental_note', 'prescription'
+  content: text("content").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const clinicalRecordsRelations = relations(clinicalRecords, ({ one }) => ({
+  customer: one(customers, {
+    fields: [clinicalRecords.customerId],
+    references: [customers.id],
+  }),
+  user: one(users, {
+    fields: [clinicalRecords.userId],
+    references: [users.id],
+  }),
+}));
+
+// === APPOINTMENTS ===
+export const appointments = pgTable("appointments", {
+  id: serial("id").primaryKey(),
+  customerId: integer("customer_id").references(() => customers.id).notNull(),
+  locationId: text("location_id").references(() => locations.id).notNull(),
+  userId: integer("user_id").references(() => users.id), // Assigned provider
+  serviceType: text("service_type").notNull(), // 'optician', 'dental'
+  appointmentDate: timestamp("appointment_date").notNull(),
+  status: text("status").notNull().default("scheduled"), // 'scheduled', 'completed', 'cancelled'
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const appointmentsRelations = relations(appointments, ({ one }) => ({
+  customer: one(customers, {
+    fields: [appointments.customerId],
+    references: [customers.id],
+  }),
+  location: one(locations, {
+    fields: [appointments.locationId],
+    references: [locations.id],
+  }),
+  user: one(users, {
+    fields: [appointments.userId],
+    references: [users.id],
+  }),
+}));
+
 // === ZOD SCHEMAS ===
 export const insertLocationSchema = createInsertSchema(locations);
 export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true });
@@ -254,6 +334,10 @@ export const insertAccountSchema = createInsertSchema(accounts).omit({ id: true,
 export const insertLedgerEntrySchema = createInsertSchema(ledgerEntries).omit({ id: true, date: true });
 export const insertBankStatementSchema = createInsertSchema(bankStatements).omit({ id: true, createdAt: true });
 export const insertBankStatementLineSchema = createInsertSchema(bankStatementLines).omit({ id: true });
+export const insertEmployeeSchema = createInsertSchema(employees).omit({ id: true, createdAt: true });
+export const insertPayrollSchema = createInsertSchema(payroll).omit({ id: true, createdAt: true });
+export const insertClinicalRecordSchema = createInsertSchema(clinicalRecords).omit({ id: true, createdAt: true });
+export const insertAppointmentSchema = createInsertSchema(appointments).omit({ id: true, createdAt: true });
 
 // === TYPES ===
 export type Location = typeof locations.$inferSelect;
@@ -270,6 +354,10 @@ export type Account = typeof accounts.$inferSelect;
 export type LedgerEntry = typeof ledgerEntries.$inferSelect;
 export type BankStatement = typeof bankStatements.$inferSelect;
 export type BankStatementLine = typeof bankStatementLines.$inferSelect;
+export type Employee = typeof employees.$inferSelect;
+export type Payroll = typeof payroll.$inferSelect;
+export type ClinicalRecord = typeof clinicalRecords.$inferSelect;
+export type Appointment = typeof appointments.$inferSelect;
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
@@ -284,5 +372,9 @@ export type InsertAccount = z.infer<typeof insertAccountSchema>;
 export type InsertLedgerEntry = z.infer<typeof insertLedgerEntrySchema>;
 export type InsertBankStatement = z.infer<typeof insertBankStatementSchema>;
 export type InsertBankStatementLine = z.infer<typeof insertBankStatementLineSchema>;
+export type InsertEmployee = z.infer<typeof insertEmployeeSchema>;
+export type InsertPayroll = z.infer<typeof insertPayrollSchema>;
+export type InsertClinicalRecord = z.infer<typeof insertClinicalRecordSchema>;
+export type InsertAppointment = z.infer<typeof insertAppointmentSchema>;
 
 export type LoginRequest = { username: string; password: string };

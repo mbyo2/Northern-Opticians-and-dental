@@ -18,6 +18,13 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 export default function InvoicesPage() {
   const { user } = useAuth();
   const [filter, setFilter] = useState<string | undefined>(undefined);
+  const [selectedLocation, setSelectedLocation] = useState<string | undefined>(user?.locationId);
+  const isGlobalRole = ['super_admin', 'admin', 'accounting'].includes(user?.role || '');
+
+  const { data: locations } = useQuery<Location[]>({
+    queryKey: ["/api/locations"],
+  });
+
   const { data: invoices, isLoading } = useInvoices(filter);
   const { mutate: updateStatus } = useUpdateInvoiceStatus();
   const { toast } = useToast();
@@ -282,6 +289,24 @@ export default function InvoicesPage() {
           <TabsTrigger value="quotations" className="data-[state=active]:bg-white shadow-sm">Quotations</TabsTrigger>
         </TabsList>
 
+        {isGlobalRole && (
+          <div className="mt-4 flex items-center gap-4 bg-slate-50 p-3 rounded-lg border border-slate-200">
+            <MapPin className="w-4 h-4 text-slate-400" />
+            <Label className="text-sm font-medium text-slate-600">Filter by Location:</Label>
+            <Select value={selectedLocation} onValueChange={setSelectedLocation}>
+              <SelectTrigger className="w-[200px] bg-white h-8">
+                <SelectValue placeholder="All Locations" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">All Locations</SelectItem>
+                {locations?.map(loc => (
+                  <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+
         <TabsContent value="invoices" className="mt-4">
           <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="flex items-center justify-between p-4 border-b border-slate-100 bg-slate-50/50">
@@ -306,7 +331,11 @@ export default function InvoicesPage() {
                 </SelectContent>
               </Select>
             </div>
-            {renderTable(invoices?.filter(i => i.status !== 'quotation'))}
+            {renderTable(invoices?.filter(i => {
+              const matchesStatus = i.status !== 'quotation';
+              const matchesLocation = !selectedLocation || i.locationId === selectedLocation;
+              return matchesStatus && matchesLocation;
+            }))}
           </div>
         </TabsContent>
 
@@ -319,7 +348,11 @@ export default function InvoicesPage() {
                 Export CSV
               </Button>
             </div>
-            {renderTable(invoices?.filter(i => i.status === 'quotation'))}
+            {renderTable(invoices?.filter(i => {
+              const matchesStatus = i.status === 'quotation';
+              const matchesLocation = !selectedLocation || i.locationId === selectedLocation;
+              return matchesStatus && matchesLocation;
+            }))}
           </div>
         </TabsContent>
       </Tabs>
@@ -334,7 +367,7 @@ export function CreateInvoiceDialog({ initialCustomerId }: { initialCustomerId?:
   // Always fetch all items to ensure they show up, or filter by role if truly necessary
   const { data: catalog } = useCatalog();
   const { mutate, isPending } = useCreateInvoice();
-  
+
   const [selectedCustomer, setSelectedCustomer] = useState<string>(initialCustomerId || "");
   const [targetDept, setTargetDept] = useState<string>("direct_sale");
   const [paymentMethod, setPaymentMethod] = useState<string>("cash");
@@ -351,7 +384,7 @@ export function CreateInvoiceDialog({ initialCustomerId }: { initialCustomerId?:
   const addItem = (catalogId: string) => {
     const product = catalog?.find(c => c.id === parseInt(catalogId));
     if (!product) return;
-    
+
     // Check if item already exists in list
     const existingIndex = items.findIndex(i => i.catalogId === product.id);
     if (existingIndex > -1) {
@@ -360,11 +393,11 @@ export function CreateInvoiceDialog({ initialCustomerId }: { initialCustomerId?:
       newItems[existingIndex].total = newItems[existingIndex].quantity * newItems[existingIndex].price;
       setItems(newItems);
     } else {
-      setItems([...items, { 
-        catalogId: product.id, 
-        quantity: 1, 
-        price: Number(product.sellPrice), 
-        total: Number(product.sellPrice) 
+      setItems([...items, {
+        catalogId: product.id,
+        quantity: 1,
+        price: Number(product.sellPrice),
+        total: Number(product.sellPrice)
       }]);
     }
   };
@@ -374,7 +407,7 @@ export function CreateInvoiceDialog({ initialCustomerId }: { initialCustomerId?:
   };
 
   const total = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-  const vat = total * 0.16;
+  const vat = 0; // VAT is K0 as requested
 
   const handleSubmit = (isQuotation: boolean = false) => {
     if (!selectedCustomer || items.length === 0 || !user?.locationId || !user?.id) return;
@@ -412,7 +445,7 @@ export function CreateInvoiceDialog({ initialCustomerId }: { initialCustomerId?:
         <DialogHeader>
           <DialogTitle>Front Desk: New Entry</DialogTitle>
         </DialogHeader>
-        
+
         <div className="space-y-4 py-2">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
@@ -513,7 +546,7 @@ export function CreateInvoiceDialog({ initialCustomerId }: { initialCustomerId?:
           <div className="flex justify-end space-x-6 text-xs font-medium border-t pt-4">
             <div className="text-slate-500 text-right">
               <div>Subtotal: K{total.toFixed(2)}</div>
-              <div>VAT (16%): K{vat.toFixed(2)}</div>
+              <div>VAT (0%): K{vat.toFixed(2)}</div>
             </div>
             <div className="text-xl font-bold text-primary self-center">Total: K{(total + vat).toFixed(2)}</div>
           </div>

@@ -4,18 +4,21 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Eye, CheckCircle2, MapPin, Clock, Send, Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertContactMessageSchema } from "@shared/schema";
+import { insertContactMessageSchema, Location } from "@shared/schema";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
 export default function LandingPage() {
   const { toast } = useToast();
-  
+  const { data: locations } = useQuery<Location[]>({
+    queryKey: ["/api/locations"],
+  });
+
   const contactMutation = useMutation({
     mutationFn: async (data: any) => {
       const res = await apiRequest("POST", "/api/contact/submit", data);
@@ -37,7 +40,8 @@ export default function LandingPage() {
       email: "",
       subject: "Appointment Request",
       message: "",
-      department: "general"
+      department: "general",
+      locationId: ""
     }
   });
 
@@ -47,7 +51,7 @@ export default function LandingPage() {
       <nav className="fixed w-full bg-white/80 backdrop-blur-md z-50 border-b border-slate-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
-             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 flex items-center justify-center text-white font-bold">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 flex items-center justify-center text-white font-bold">
               N
             </div>
             <span className="text-xl font-bold text-slate-900 tracking-tight">Northern Opticians & Dental Services</span>
@@ -59,7 +63,7 @@ export default function LandingPage() {
           </div>
           <Link href="/auth">
             <Button className="bg-primary hover:bg-blue-700 text-white rounded-full px-6 shadow-lg shadow-blue-500/20">
-              Staff Portal
+              Login
             </Button>
           </Link>
         </div>
@@ -85,7 +89,7 @@ export default function LandingPage() {
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-cyan-500">With Clarity</span>
             </h1>
             <p className="text-xl text-slate-600 max-w-lg leading-relaxed">
-              Premium eye care and dental services across Zambia. 
+              Premium eye care and dental services across Zambia.
               We combine advanced technology with compassionate care.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 pt-4">
@@ -103,24 +107,24 @@ export default function LandingPage() {
           </div>
 
           <div className="relative lg:block hidden">
-             <div className="relative w-full aspect-square rounded-[3rem] overflow-hidden shadow-2xl bg-gradient-to-br from-slate-100 to-white border-8 border-white">
-                <img 
-                  src="https://images.unsplash.com/photo-1579684385127-1ef15d508118?w=800&q=80"
-                  alt="Eye Examination" 
-                  className="w-full h-full object-cover"
-                />
-             </div>
-             <div className="absolute -bottom-6 -left-6 bg-white p-6 rounded-2xl shadow-xl border border-slate-100 max-w-xs">
-                <div className="flex items-center gap-4 mb-2">
-                  <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-600">
-                    <CheckCircle2 className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <p className="font-bold text-slate-900">Certified Experts</p>
-                    <p className="text-xs text-slate-500">Ophthalmologists & Dentists</p>
-                  </div>
+            <div className="relative w-full aspect-square rounded-[3rem] overflow-hidden shadow-2xl bg-gradient-to-br from-slate-100 to-white border-8 border-white">
+              <img
+                src="https://images.unsplash.com/photo-1579684385127-1ef15d508118?w=800&q=80"
+                alt="Eye Examination"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div className="absolute -bottom-6 -left-6 bg-white p-6 rounded-2xl shadow-xl border border-slate-100 max-w-xs">
+              <div className="flex items-center gap-4 mb-2">
+                <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-600">
+                  <CheckCircle2 className="w-6 h-6" />
                 </div>
-             </div>
+                <div>
+                  <p className="font-bold text-slate-900">Certified Experts</p>
+                  <p className="text-xs text-slate-500">Ophthalmologists & Dentists</p>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -134,18 +138,18 @@ export default function LandingPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <ServiceCard 
-              title="Eye Examinations" 
+            <ServiceCard
+              title="Eye Examinations"
               desc="Comprehensive vision testing and eye health assessments using state-of-the-art equipment."
               icon={<Eye className="w-6 h-6 text-blue-600" />}
             />
-            <ServiceCard 
-              title="Dental Services" 
+            <ServiceCard
+              title="Dental Services"
               desc="Professional dental cleaning, fillings, extractions and cosmetic dentistry procedures."
               icon={<CheckCircle2 className="w-6 h-6 text-cyan-600" />}
             />
-            <ServiceCard 
-              title="Frames & Lenses" 
+            <ServiceCard
+              title="Frames & Lenses"
               desc="Wide selection of designer frames and premium lenses tailored to your lifestyle."
               icon={<Eye className="w-6 h-6 text-purple-600" />}
             />
@@ -162,9 +166,33 @@ export default function LandingPage() {
               <p className="text-slate-600 mb-8 text-lg">
                 Fill out the form below and our team will contact you to schedule your visit at the nearest branch.
               </p>
-              
+
               <Form {...form}>
-                <form onSubmit={form.handleSubmit((data) => contactMutation.mutate(data))} className="space-y-4">
+                <form onSubmit={form.handleSubmit((data) => contactMutation.mutate(data))} className="space-y-6">
+                  <FormField
+                    control={form.control}
+                    name="locationId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Preferred Location</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger className="bg-white border-slate-200 h-12 rounded-xl">
+                              <SelectValue placeholder="Select a clinic location" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {locations?.map((loc) => (
+                              <SelectItem key={loc.id} value={loc.id}>
+                                {loc.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField
                       control={form.control}

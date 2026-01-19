@@ -1,15 +1,16 @@
 import { useAuth } from "@/hooks/use-auth";
 import { Link, useLocation } from "wouter";
-import { 
-  LayoutDashboard, 
-  Users, 
-  Package, 
-  FileText, 
-  Settings, 
+import {
+  LayoutDashboard,
+  Users,
+  Package,
+  FileText,
+  Settings,
   LogOut,
   Menu,
   X,
-  Receipt
+  Receipt,
+  MapPin
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
@@ -26,16 +27,19 @@ export function Layout({ children }: LayoutProps) {
 
   // Simple role-based link visibility
   const links = [
-    { href: "/dashboard", label: "Overview", icon: LayoutDashboard, roles: ["super_admin", "front_desk", "sales", "workshop", "accounting"] },
-    { href: "/dashboard/accounting", label: "Accounting", icon: Receipt, roles: ["super_admin", "accounting"] },
-    { href: "/dashboard/customers", label: "Patients & Customers", icon: Users, roles: ["super_admin", "front_desk", "sales"] },
-    { href: "/dashboard/invoices", label: "Invoices & Sales", icon: FileText, roles: ["super_admin", "front_desk", "sales", "accounting"] },
-    { href: "/dashboard/users", label: "User Management", icon: Users, roles: ["super_admin"] },
-    { href: "/dashboard/workshop", label: "Workshop Jobs", icon: Settings, roles: ["super_admin", "workshop"] },
-    { href: "/dashboard/catalog", label: "Product Catalog", icon: Package, roles: ["super_admin", "sales"] },
+    { href: "/dashboard", label: "Overview", icon: LayoutDashboard, roles: ["super_admin", "admin", "front_desk", "sales", "workshop", "accounting"] },
+    { href: "/dashboard/accounting", label: "Accounting", icon: Receipt, roles: ["super_admin", "admin", "accounting"] },
+    { href: "/dashboard/customers", label: "Patients & Customers", icon: Users, roles: ["super_admin", "admin", "front_desk", "sales"] },
+    { href: "/dashboard/invoices", label: "Invoices & Sales", icon: FileText, roles: ["super_admin", "admin", "front_desk", "sales", "accounting"] },
+    { href: "/dashboard/users", label: "User Management", icon: Users, roles: ["super_admin", "admin"] },
+    { href: "/dashboard/payroll", label: "Payroll", icon: Receipt, roles: ["super_admin", "admin", "accounting"] },
+    { href: "/dashboard/workshop", label: "Workshop Jobs", icon: Settings, roles: ["super_admin", "admin", "workshop"] },
+    { href: "/dashboard/catalog", label: "Product Catalog", icon: Package, roles: ["super_admin", "admin", "sales"] },
+    { href: "/dashboard/locations", label: "Clinic Locations", icon: MapPin, roles: ["super_admin", "admin"] },
+    { href: "/dashboard/settings", label: "Settings", icon: Settings, roles: ["super_admin", "admin", "front_desk", "sales", "workshop", "accounting"] },
   ];
 
-  const filteredLinks = links.filter(link => 
+  const filteredLinks = links.filter(link =>
     !user?.role || link.roles.includes(user.role)
   );
 
@@ -60,8 +64,8 @@ export function Layout({ children }: LayoutProps) {
             return (
               <Link key={link.href} href={link.href} className={`
                 flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group
-                ${isActive 
-                  ? "bg-primary/5 text-primary font-semibold shadow-sm border border-primary/10" 
+                ${isActive
+                  ? "bg-primary/5 text-primary font-semibold shadow-sm border border-primary/10"
                   : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"}
               `}>
                 <Icon className={`w-5 h-5 ${isActive ? "text-primary" : "text-slate-400 group-hover:text-slate-600"}`} />
@@ -81,8 +85,8 @@ export function Layout({ children }: LayoutProps) {
               <p className="text-xs text-slate-500 truncate capitalize">{user?.role?.replace('_', ' ')}</p>
             </div>
           </div>
-          <Button 
-            variant="ghost" 
+          <Button
+            variant="ghost"
             className="w-full justify-start text-red-500 hover:text-red-600 hover:bg-red-50"
             onClick={() => logout()}
           >
@@ -103,7 +107,7 @@ export function Layout({ children }: LayoutProps) {
       {/* Mobile Menu */}
       <AnimatePresence>
         {isMobileMenuOpen && (
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
@@ -119,8 +123,8 @@ export function Layout({ children }: LayoutProps) {
                   {link.label}
                 </Link>
               ))}
-              <Button 
-                variant="destructive" 
+              <Button
+                variant="destructive"
                 className="w-full mt-4"
                 onClick={() => logout()}
               >

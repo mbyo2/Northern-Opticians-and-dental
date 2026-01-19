@@ -3,10 +3,10 @@ import { useAuth } from "@/hooks/use-auth";
 import { useInvoices } from "@/hooks/use-invoices";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { 
-  DollarSign, 
-  Users, 
-  ShoppingCart, 
+import {
+  DollarSign,
+  Users,
+  ShoppingCart,
   Activity,
   ArrowUpRight,
   Receipt,
@@ -17,7 +17,11 @@ import {
   MapPin,
   Calendar,
   Send,
-  Loader2
+  Loader2,
+  Package,
+  CheckCircle,
+  Stethoscope,
+  ChevronRight
 } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Badge } from "@/components/ui/badge";
@@ -30,37 +34,148 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertContactMessageSchema } from "@shared/schema";
+import { insertContactMessageSchema, CatalogItem, Appointment } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { format, subDays, isSameDay } from "date-fns";
+import { useLocation } from "wouter";
 
 export default function DashboardHome() {
   const { user } = useAuth();
-  const { data: invoices, isLoading } = useInvoices();
+  const [, setLocation] = useLocation();
+  const { data: invoices, isLoading: invoicesLoading } = useInvoices();
   const { data: messages } = useQuery<any[]>({
     queryKey: ["/api/contact/list"],
   });
-
-  const siteAppointments = messages?.filter(msg => msg.subject !== "Internal Appointment Request");
-  const canSeeAppointments = user && !['patient', 'accounting', 'workshop'].includes(user.role);
-
+  const { data: catalog } = useQuery<CatalogItem[]>({
+    queryKey: ["/api/catalog"],
+  });
+  const { data: appointments } = useQuery<Appointment[]>({
+    queryKey: ["/api/appointments"],
+  });
   const { data: locations } = useQuery<any[]>({
     queryKey: ["/api/locations"],
   });
 
-  const totalRevenue = invoices?.reduce((sum, inv) => sum + Number(inv.totalAmount), 0) || 0;
-  const pendingWorkshop = invoices?.filter(inv => inv.status === 'pending_workshop').length || 0;
-  
+  const isPatient = user?.role === 'patient';
+  const isGlobalRole = user && ['super_admin', 'admin', 'accounting'].includes(user.role);
+
+  // Filter data based on role and location
+  const filteredInvoices = isGlobalRole
+    ? invoices
+    : invoices?.filter(inv => inv.locationId === user?.locationId);
+
+  const patientInvoices = invoices?.filter(inv => inv.customerId === user?.id) || [];
+  const patientAppointments = appointments?.filter(app => app.customerId === user?.id) || [];
+
+  const siteAppointments = messages?.filter(msg => msg.subject !== "Internal Appointment Request");
+  const canSeeAppointments = user && !['patient', 'accounting', 'workshop'].includes(user.role);
+
+  const totalRevenue = filteredInvoices?.reduce((sum, inv) => sum + Number(inv.totalAmount), 0) || 0;
+  const pendingWorkshop = filteredInvoices?.filter(inv => inv.status === 'pending_workshop').length || 0;
+
   const userLocation = locations?.find(l => l.id === user?.locationId);
+
+  const lowStockItems = catalog?.filter(item => {
+    const isLow = Number(item.stockQuantity) < 10;
+    if (!isLow) return false;
+    if (isGlobalRole) return true;
+    return item.allowedLocations.includes(user?.locationId || "");
+  }) || [];
+
+  // Chart Data: Revenue last 7 days
+  const chartData = Array.from({ length: 7 }).map((_, i) => {
+    const date = subDays(new Date(), 6 - i);
+    const dayInvoices = filteredInvoices?.filter(inv => isSameDay(new Date(inv.createdAt || ""), date)) || [];
+    const revenue = dayInvoices.reduce((sum, inv) => sum + Number(inv.totalAmount), 0);
+    return {
+      name: format(date, "EEE"),
+      revenue
+    };
+  });
 
   const stats = [
     { label: "Total Patients", value: "1,284", icon: Users, color: "text-blue-600", bg: "bg-blue-50" },
-    { label: "Active Invoices", value: invoices?.length.toString() || "0", icon: FileText, color: "text-amber-600", bg: "bg-amber-50" },
+    { label: "Active Invoices", value: filteredInvoices?.length.toString() || "0", icon: FileText, color: "text-amber-600", bg: "bg-amber-50" },
     { label: "Workshop Jobs", value: pendingWorkshop.toString(), icon: ShoppingCart, color: "text-purple-600", bg: "bg-purple-50" },
     { label: "Total Revenue", value: `K${totalRevenue.toLocaleString()}`, icon: DollarSign, color: "text-emerald-600", bg: "bg-emerald-50" },
   ];
 
   const canBookAppointment = user && !['accounting', 'workshop'].includes(user.role);
+
+  if (isPatient) {
+    return (
+      <Layout>
+        <div className="space-y-8">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h1 className="text-3xl font-bold text-slate-900">Welcome, {user?.name}</h1>
+              <p className="text-slate-500 mt-1">Manage your appointments and view your medical history.</p>
+            </div>
+            <Button onClick={() => setLocation(`/dashboard/patients/${user?.id}`)} className="bg-primary hover:bg-blue-700">
+              <Users className="w-4 h-4 mr-2" /> View My Profile
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <Card className="shadow-sm border-slate-200">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Calendar className="w-5 h-5 text-primary" />
+                  Upcoming Appointments
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {patientAppointments.filter(app => app.status === 'scheduled').map(app => (
+                    <div key={app.id} className="flex items-center justify-between p-4 bg-slate-50 rounded-xl border border-slate-100">
+                      <div>
+                        <p className="font-bold text-slate-900">{app.serviceType.toUpperCase()}</p>
+                        <p className="text-sm text-slate-500">{format(new Date(app.appointmentDate), "MMMM d, yyyy 'at' h:mm a")}</p>
+                      </div>
+                      <Badge variant="outline" className="bg-white">Scheduled</Badge>
+                    </div>
+                  ))}
+                  {patientAppointments.filter(app => app.status === 'scheduled').length === 0 && (
+                    <p className="text-sm text-slate-400 text-center py-4">No upcoming appointments</p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-sm border-slate-200">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <FileText className="w-5 h-5 text-primary" />
+                  Recent Invoices
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {patientInvoices.slice(0, 5).map(inv => (
+                    <div key={inv.id} className="flex items-center justify-between p-4 bg-slate-50 rounded-xl border border-slate-100">
+                      <div>
+                        <p className="font-bold text-slate-900">{inv.invoiceNumber}</p>
+                        <p className="text-sm text-slate-500">{format(new Date(inv.createdAt!), "MMM d, yyyy")}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-bold text-slate-900">K{Number(inv.totalAmount).toLocaleString()}</p>
+                        <StatusBadge status={inv.status} />
+                      </div>
+                    </div>
+                  ))}
+                  {patientInvoices.length === 0 && (
+                    <p className="text-sm text-slate-400 text-center py-4">No recent invoices</p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </Layout>
+    );
+  }
 
   return (
     <Layout>
@@ -78,8 +193,8 @@ export default function DashboardHome() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {stats.map((stat) => {
-            const isVisible = 
-              user?.role === 'super_admin' || 
+            const isVisible =
+              user?.role === 'super_admin' ||
               (stat.label === "Total Patients" && ['front_desk', 'sales'].includes(user?.role || '')) ||
               (stat.label === "Active Invoices" && ['front_desk', 'sales', 'accounting'].includes(user?.role || '')) ||
               (stat.label === "Workshop Jobs" && ['workshop', 'sales'].includes(user?.role || '')) ||
@@ -103,6 +218,63 @@ export default function DashboardHome() {
               </Card>
             );
           })}
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <Card className="lg:col-span-2 shadow-sm border-slate-200">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Activity className="w-5 h-5 text-primary" />
+                Revenue Overview (Last 7 Days)
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="h-[300px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={chartData}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} />
+                    <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} />
+                    <Tooltip
+                      contentStyle={{ backgroundColor: '#fff', borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                      cursor={{ fill: '#f8fafc' }}
+                    />
+                    <Bar dataKey="revenue" fill="#3b82f6" radius={[4, 4, 0, 0]} barSize={40} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="shadow-sm border-slate-200">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-red-600">
+                <AlertCircle className="w-5 h-5" />
+                Inventory Alerts
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {lowStockItems.length > 0 ? lowStockItems.map(item => (
+                  <div key={item.id} className="flex items-center justify-between p-3 bg-red-50 rounded-lg border border-red-100">
+                    <div className="flex items-center gap-3">
+                      <Package className="w-4 h-4 text-red-500" />
+                      <div>
+                        <p className="text-sm font-medium text-red-900">{item.name}</p>
+                        <p className="text-xs text-red-600">Only {item.stockQuantity} remaining</p>
+                      </div>
+                    </div>
+                    <Button size="sm" variant="ghost" className="text-red-600 hover:bg-red-100">Restock</Button>
+                  </div>
+                )) : (
+                  <div className="text-center py-8 text-slate-400">
+                    <CheckCircle className="w-8 h-8 mx-auto mb-2 text-green-500 opacity-20" />
+                    <p>All stock levels healthy</p>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -134,7 +306,7 @@ export default function DashboardHome() {
               </CardContent>
             </Card>
           )}
-          
+
           <Card className="shadow-sm border-slate-200">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -144,10 +316,14 @@ export default function DashboardHome() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {isLoading ? (
+                {invoicesLoading ? (
                   <div className="text-center py-4 text-slate-500">Loading...</div>
-                ) : invoices?.slice(0, 5).map((inv) => (
-                  <div key={inv.id} className="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-100 hover:bg-slate-100 transition-colors">
+                ) : filteredInvoices?.slice(0, 5).map((inv) => (
+                  <div
+                    key={inv.id}
+                    className="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-100 hover:bg-slate-100 transition-colors cursor-pointer"
+                    onClick={() => setLocation(`/dashboard/patients/${inv.customerId}`)}
+                  >
                     <div className="flex flex-col">
                       <span className="font-medium text-slate-900">
                         {inv.customer?.firstName} {inv.customer?.lastName}
@@ -162,7 +338,7 @@ export default function DashboardHome() {
                     </div>
                   </div>
                 ))}
-                {invoices?.length === 0 && (
+                {filteredInvoices?.length === 0 && (
                   <div className="text-center py-8 text-slate-400">No recent activity</div>
                 )}
               </div>
@@ -211,7 +387,7 @@ function AuditLogCard() {
 function BookAppointmentDialog() {
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
-  
+
   const contactMutation = useMutation({
     mutationFn: async (data: any) => {
       const res = await apiRequest("POST", "/api/contact/submit", data);
@@ -235,7 +411,8 @@ function BookAppointmentDialog() {
       email: "",
       subject: "Internal Appointment Request",
       message: "",
-      department: "general"
+      department: "general",
+      locationId: ""
     }
   });
 

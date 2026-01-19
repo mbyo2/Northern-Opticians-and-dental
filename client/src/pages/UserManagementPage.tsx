@@ -13,9 +13,11 @@ import { insertUserSchema, type User, type Location } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, UserPlus, Shield, MapPin } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function UserManagementPage() {
   const { toast } = useToast();
+  const { user: currentUser } = useAuth();
   const { data: users, isLoading: loadingUsers } = useQuery<User[]>({
     queryKey: ["/api/users"],
   });
@@ -33,6 +35,13 @@ export default function UserManagementPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/users"] });
       toast({ title: "Success", description: "User created successfully" });
     },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.message || "Failed to create user"
+      });
+    }
   });
 
   const form = useForm({
@@ -41,7 +50,7 @@ export default function UserManagementPage() {
       username: "",
       password: "password123",
       role: "sales",
-      locationId: "lusaka-main",
+      locationId: currentUser?.locationId || "lusaka-main",
       name: "",
     },
   });
@@ -100,11 +109,17 @@ export default function UserManagementPage() {
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="super_admin">Super Admin</SelectItem>
+                              {currentUser?.role === 'super_admin' && (
+                                <>
+                                  <SelectItem value="super_admin">Super Admin</SelectItem>
+                                  <SelectItem value="admin">Admin</SelectItem>
+                                </>
+                              )}
+                              <SelectItem value="sales">Sales / Clinical</SelectItem>
                               <SelectItem value="front_desk">Front Desk</SelectItem>
-                              <SelectItem value="sales">Sales (Store/Optician/Dentist)</SelectItem>
                               <SelectItem value="workshop">Workshop</SelectItem>
                               <SelectItem value="accounting">Accounting</SelectItem>
+                              <SelectItem value="patient">Patient</SelectItem>
                             </SelectContent>
                           </Select>
                           <FormMessage />

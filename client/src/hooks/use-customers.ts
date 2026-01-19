@@ -1,14 +1,15 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, buildUrl, type InsertCustomer } from "@shared/routes";
+import { api, buildUrl } from "@shared/routes";
+import { type InsertCustomer } from "@shared/schema";
 
 export function useCustomers(search?: string) {
   return useQuery({
     queryKey: [api.customers.list.path, search],
     queryFn: async () => {
-      const url = search 
+      const url = search
         ? `${api.customers.list.path}?search=${encodeURIComponent(search)}`
         : api.customers.list.path;
-      
+
       const res = await fetch(url);
       if (!res.ok) throw new Error("Failed to fetch customers");
       return api.customers.list.responses[200].parse(await res.json());

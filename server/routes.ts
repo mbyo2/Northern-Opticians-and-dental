@@ -8,6 +8,7 @@ import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
+import { insertEmployeeSchema, insertPayrollSchema } from "@shared/schema";
 
 const scryptAsync = promisify(scrypt);
 
@@ -24,11 +25,7 @@ async function comparePassword(supplied: string, stored: string) {
   return timingSafeEqual(hashedBuf, suppliedBuf);
 }
 
-export async function registerRoutes(
-  httpServer: Server,
-  app: Express
-): Promise<Server> {
-  
+export async function registerRoutes(app: Express): Promise<Server> {
   // === AUTH SETUP ===
   app.use(session({
     secret: process.env.SESSION_SECRET || "northern-opticians-secret",
@@ -44,10 +41,10 @@ export async function registerRoutes(
     try {
       const user = await storage.getUserByUsername(username);
       if (!user) return done(null, false, { message: "Incorrect username." });
-      
+
       const isValid = await comparePassword(password, user.password);
       if (!isValid) return done(null, false, { message: "Incorrect password." });
-      
+
       return done(null, user);
     } catch (err) {
       return done(err);
@@ -68,7 +65,7 @@ export async function registerRoutes(
   const existingUsers = await storage.getUserByUsername("admin");
   if (!existingUsers) {
     console.log("Seeding database...");
-    
+
     // Seed Locations
     await storage.seedLocations([
       { id: 'lusaka-main', name: 'Lusaka Main Branch', address: 'Plot 123 Cairo Road', services: ['optician', 'dental', 'wholesale'], supportsWholesale: true },
@@ -78,7 +75,7 @@ export async function registerRoutes(
 
     // Seed Users
     const passwordHash = await hashPassword("password123");
-    
+
     await storage.createUser({ username: "admin", password: passwordHash, role: "super_admin", locationId: "lusaka-main", name: "Super Admin" });
     await storage.createUser({ username: "desk", password: passwordHash, role: "front_desk", locationId: "lusaka-main", name: "Front Desk" });
     await storage.createUser({ username: "optician", password: passwordHash, role: "sales", locationId: "lusaka-main", name: "Optician User" });
@@ -89,18 +86,20 @@ export async function registerRoutes(
     await storage.createUser({ username: "patient", password: passwordHash, role: "patient", locationId: "lusaka-main", name: "John Doe" });
 
     // Seed Catalog
-    await storage.createCatalogItem({ name: "Premium Eye Frames", category: "eye_product", costPrice: "120", sellPrice: "300", wholesalePrice: "250", vatRate: "0.16", allowedLocations: ['lusaka-main', 'ndola-branch', 'kasama-clinic'], isWholesale: false, isBackInventory: false });
-    await storage.createCatalogItem({ name: "Standard Eye Lenses", category: "eye_product", costPrice: "80", sellPrice: "200", wholesalePrice: "160", vatRate: "0.16", allowedLocations: ['lusaka-main', 'ndola-branch', 'kasama-clinic'], isWholesale: false, isBackInventory: false });
-    await storage.createCatalogItem({ name: "Complete Eye Exam", category: "eye_service", costPrice: "0", sellPrice: "150", wholesalePrice: "120", vatRate: "0.16", allowedLocations: ['lusaka-main', 'ndola-branch', 'kasama-clinic'], isWholesale: false, isBackInventory: false });
-    await storage.createCatalogItem({ name: "Dental Cleaning", category: "dental_service", costPrice: "0", sellPrice: "180", wholesalePrice: "140", vatRate: "0.16", allowedLocations: ['lusaka-main', 'ndola-branch'], isWholesale: false, isBackInventory: false });
-    await storage.createCatalogItem({ name: "Bulk Eye Frames (50+)", category: "eye_product", costPrice: "100", sellPrice: "250", wholesalePrice: "200", vatRate: "0.16", allowedLocations: ['lusaka-main', 'ndola-branch', 'kasama-clinic'], isWholesale: true, isBackInventory: false });
+    await storage.createCatalogItem({ name: "Premium Eye Frames", category: "eye_product", costPrice: "120", sellPrice: "300", wholesalePrice: "250", vatRate: "0", allowedLocations: ['lusaka-main', 'ndola-branch', 'kasama-clinic'], isWholesale: false, isBackInventory: false });
+    await storage.createCatalogItem({ name: "Standard Eye Lenses", category: "eye_product", costPrice: "80", sellPrice: "200", wholesalePrice: "160", vatRate: "0", allowedLocations: ['lusaka-main', 'ndola-branch', 'kasama-clinic'], isWholesale: false, isBackInventory: false });
+    await storage.createCatalogItem({ name: "Complete Eye Exam", category: "eye_service", costPrice: "0", sellPrice: "150", wholesalePrice: "120", vatRate: "0", allowedLocations: ['lusaka-main', 'ndola-branch', 'kasama-clinic'], isWholesale: false, isBackInventory: false });
+    await storage.createCatalogItem({ name: "Dental Cleaning", category: "dental_service", costPrice: "0", sellPrice: "180", wholesalePrice: "140", vatRate: "0", allowedLocations: ['lusaka-main', 'ndola-branch'], isWholesale: false, isBackInventory: false });
+    await storage.createCatalogItem({ name: "Bulk Eye Frames (50+)", category: "eye_product", costPrice: "100", sellPrice: "250", wholesalePrice: "200", vatRate: "0", allowedLocations: ['lusaka-main', 'ndola-branch', 'kasama-clinic'], isWholesale: true, isBackInventory: false });
 
     // Seed Accounting
     const cashAcc = await storage.createAccount({ code: "1010", name: "Cash on Hand", type: "asset", description: "Cash in clinic registers", isActive: true });
     const salesAcc = await storage.createAccount({ code: "4010", name: "Service Revenue", type: "revenue", description: "Income from dental and optician services", isActive: true });
-    
+    const arAcc = await storage.createAccount({ code: "1200", name: "Accounts Receivable", type: "asset", description: "Money owed by patients", isActive: true });
+    const salaryAcc = await storage.createAccount({ code: "5010", name: "Salaries Expense", type: "expense", description: "Employee salaries and benefits", isActive: true });
+
     await storage.createLedgerEntry({ accountId: cashAcc.id, description: "Initial balance", debit: "1000", credit: "0", userId: 1, locationId: "lusaka-main" });
-    
+
     // Seed Customer
     await storage.createCustomer({ customerId: "CUST001", type: "retail", firstName: "John", lastName: "Doe", phone: "0977000000", email: "patient1@example.com", preferredLocation: "lusaka-main" });
 
@@ -128,20 +127,21 @@ export async function registerRoutes(
 
   // Customers
   app.get(api.customers.list.path, async (req, res) => {
-    // if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
-    const customers = await storage.getCustomers();
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    const isGlobalRole = ['super_admin', 'admin', 'accounting'].includes(user.role);
+
+    const customers = await storage.getCustomers(isGlobalRole ? {} : { locationId: user.locationId });
     res.json(customers);
   });
 
   app.get(api.customers.get.path, async (req, res) => {
-    // if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
     const customer = await storage.getCustomer(Number(req.params.id));
     if (!customer) return res.status(404).json({ message: "Customer not found" });
     res.json(customer);
   });
 
   app.post(api.customers.create.path, async (req, res) => {
-    // if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
     try {
       const input = api.customers.create.input.parse(req.body);
       const customer = await storage.createCustomer(input);
@@ -154,22 +154,32 @@ export async function registerRoutes(
 
   // Catalog
   app.get(api.catalog.list.path, async (req, res) => {
-    const { type } = req.query;
-    if (type === 'front') {
-      const items = await storage.getFrontInventory();
-      return res.json(items);
-    } else if (type === 'back') {
-      const items = await storage.getBackInventory();
-      return res.json(items);
-    }
     const items = await storage.getCatalog();
     res.json(items);
+  });
+
+  app.post(api.catalog.create.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    if (user.role !== 'super_admin' && user.role !== 'admin') return res.status(403).json({ message: "Forbidden" });
+
+    try {
+      const input = api.catalog.create.input.parse(req.body);
+      const item = await storage.createCatalogItem(input);
+      res.status(201).json(item);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
+      res.status(500).json({ message: "Failed to create catalog item" });
+    }
   });
 
   // Invoices
   app.get(api.invoices.list.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
-    const invoices = await storage.getInvoices();
+    const user = req.user as any;
+    const isGlobalRole = ['super_admin', 'admin', 'accounting'].includes(user.role);
+
+    const invoices = await storage.getInvoices(isGlobalRole ? {} : { locationId: user.locationId });
     res.json(invoices);
   });
 
@@ -177,17 +187,10 @@ export async function registerRoutes(
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
     try {
       const { items, ...invoiceData } = req.body;
-      const invoiceNum = `INV-${Date.now()}`;
       const user = req.user as any;
-      
-      // Determine initial status based on department/type
-      let initialStatus = invoiceData.status || 'draft';
-      if (invoiceData.targetDepartment === 'optician') initialStatus = 'pending_optician';
-      if (invoiceData.targetDepartment === 'dental') initialStatus = 'pending_dentist';
-      if (invoiceData.targetDepartment === 'direct_sale') initialStatus = 'pending_sales';
 
       const newInvoice = await storage.createInvoice(
-        { ...invoiceData, status: initialStatus, invoiceNumber: invoiceNum, userId: user.id },
+        { ...invoiceData, userId: user.id },
         items
       );
       res.status(201).json(newInvoice);
@@ -199,15 +202,17 @@ export async function registerRoutes(
 
   app.patch(api.invoices.updateStatus.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
     const { status, notes } = req.body;
-    const updated = await storage.updateInvoiceStatus(Number(req.params.id), status, notes);
+    const updated = await storage.updateInvoiceStatus(Number(req.params.id), status, notes, user.id);
     res.json(updated);
   });
 
   app.post("/api/invoices/:id/convert", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
+    const user = req.user as any;
     const id = parseInt(req.params.id);
-    const invoice = await storage.convertQuotationToInvoice(id);
+    const invoice = await storage.convertQuotationToInvoice(id, user.id);
     res.json(invoice);
   });
 
@@ -258,21 +263,29 @@ export async function registerRoutes(
     }
   });
 
-  // Users
   app.get("/api/users", async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
     const user = req.user as any;
-    if (user.role !== 'super_admin') return res.status(403).json({ message: "Forbidden" });
-    
+    if (user.role !== 'super_admin' && user.role !== 'admin') return res.status(403).json({ message: "Forbidden" });
+
     const allUsers = await storage.getUsers();
     res.json(allUsers);
   });
-  
+
   app.post("/api/users", async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
-    const user = req.user as any;
-    if (user.role !== 'super_admin') return res.status(403).json({ message: "Forbidden" });
-    
+    const currentUser = req.user as any;
+
+    // RBAC: Only super_admin can create admin/super_admin
+    const targetRole = req.body.role;
+    if (currentUser.role === 'admin' && (targetRole === 'admin' || targetRole === 'super_admin')) {
+      return res.status(403).json({ message: "Admins cannot create other Admins or Super Admins" });
+    }
+
+    if (currentUser.role !== 'super_admin' && currentUser.role !== 'admin') {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
     try {
       const passwordHash = await hashPassword(req.body.password || "password123");
       const newUser = await storage.createUser({ ...req.body, password: passwordHash });
@@ -302,22 +315,76 @@ export async function registerRoutes(
   app.get(api.contact.list.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
     const user = req.user as any;
-    
-    let messages = await storage.getContactMessages();
-    
-    // Front desk or department staff see relevant messages
-    if (user.role === 'front_desk') {
-      // Front desk can see everything or we can filter by their location if needed
-      // For now, let's keep it simple as requested
-    } else if (user.role === 'sales') {
-      // Sales/Department staff see specific ones if needed
+
+    // Global roles see all messages
+    const isGlobalRole = ['super_admin', 'admin', 'accounting'].includes(user.role);
+    const messages = await storage.getContactMessages(isGlobalRole ? {} : { locationId: user.locationId });
+
+    if (isGlobalRole || user.role === 'front_desk') {
+      return res.json(messages);
     }
-    
-    if (req.query.department) {
-      messages = messages.filter(m => m.department === req.query.department);
-    }
-    
-    res.json(messages);
+
+    const filtered = messages.filter(msg => {
+      if (user.role === 'sales') return msg.department === 'optician' || msg.department === 'dental';
+      if (user.role === 'workshop') return msg.department === 'workshop';
+      return msg.department === 'general';
+    });
+
+    res.json(filtered);
+  });
+
+  // Clinical Records API
+  app.get("/api/clinical-records/:customerId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const records = await storage.getClinicalRecords(Number(req.params.customerId));
+    res.json(records);
+  });
+
+  app.post("/api/clinical-records", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const user = req.user as any;
+    const record = await storage.createClinicalRecord({ ...req.body, userId: user.id });
+    res.status(201).json(record);
+  });
+
+  // Appointments API
+  app.get("/api/appointments", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const { customerId, locationId } = req.query;
+    const appointments = await storage.getAppointments({
+      customerId: customerId ? Number(customerId) : undefined,
+      locationId: locationId as string
+    });
+    res.json(appointments);
+  });
+
+  app.post("/api/appointments", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const appointment = await storage.createAppointment(req.body);
+    res.status(201).json(appointment);
+  });
+
+  app.patch("/api/appointments/:id/status", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const appointment = await storage.updateAppointmentStatus(Number(req.params.id), req.body.status);
+    res.json(appointment);
+  });
+
+  // Locations Management API
+  app.post("/api/locations", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const user = req.user as any;
+    if (user.role !== 'super_admin' && user.role !== 'admin') return res.sendStatus(403);
+    const location = await storage.createLocation(req.body);
+    res.status(201).json(location);
+  });
+
+  app.patch("/api/locations/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const user = req.user as any;
+    if (user.role !== 'super_admin' && user.role !== 'admin') return res.sendStatus(403);
+    const location = await storage.updateLocation(req.params.id, req.body);
+    res.json(location);
   });
 
   // Accounting API
@@ -329,16 +396,21 @@ export async function registerRoutes(
 
   app.post("/api/accounts", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
+    const user = req.user as any;
+    if (user.role !== 'super_admin' && user.role !== 'admin') return res.sendStatus(403);
     const account = await storage.createAccount(req.body);
     res.status(201).json(account);
   });
 
   app.get("/api/ledger", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
+    const user = req.user as any;
+    const isGlobalRole = ['super_admin', 'admin', 'accounting'].includes(user.role);
+
     const { accountId, locationId } = req.query;
-    const entries = await storage.getLedgerEntries({ 
+    const entries = await storage.getLedgerEntries({
       accountId: accountId ? Number(accountId) : undefined,
-      locationId: locationId as string
+      locationId: isGlobalRole ? (locationId as string) : user.locationId
     });
     res.json(entries);
   });
@@ -346,10 +418,10 @@ export async function registerRoutes(
   app.post("/api/ledger", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const user = req.user as any;
-    const entry = await storage.createLedgerEntry({ 
-      ...req.body, 
+    const entry = await storage.createLedgerEntry({
+      ...req.body,
       userId: user.id,
-      locationId: user.locationId 
+      locationId: user.locationId
     });
     res.status(201).json(entry);
   });
@@ -360,5 +432,61 @@ export async function registerRoutes(
     res.json(statements);
   });
 
+  // Payroll API
+  app.get("/api/employees", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const user = req.user as any;
+    const isGlobalRole = ['super_admin', 'admin', 'accounting'].includes(user.role);
+
+    const employees = await storage.getEmployees(isGlobalRole ? {} : { locationId: user.locationId });
+    res.json(employees);
+  });
+
+  app.post("/api/employees", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const user = req.user as any;
+    if (user.role !== 'super_admin' && user.role !== 'admin') return res.sendStatus(403);
+    const data = insertEmployeeSchema.parse(req.body);
+    const employee = await storage.createEmployee(data);
+    res.status(201).json(employee);
+  });
+
+  app.patch("/api/employees/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const user = req.user as any;
+    if (user.role !== 'super_admin' && user.role !== 'admin') return res.sendStatus(403);
+    const employee = await storage.updateEmployee(Number(req.params.id), req.body);
+    res.json(employee);
+  });
+
+  app.get("/api/payroll", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const user = req.user as any;
+    const isGlobalRole = ['super_admin', 'admin', 'accounting'].includes(user.role);
+    const records = await storage.getPayroll(
+      req.query.period as string,
+      isGlobalRole ? undefined : user.locationId
+    );
+    res.json(records);
+  });
+
+  app.post("/api/payroll", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const user = req.user as any;
+    if (user.role !== 'super_admin' && user.role !== 'admin') return res.sendStatus(403);
+    const data = insertPayrollSchema.parse(req.body);
+    const record = await storage.createPayroll(data, user.id);
+    res.status(201).json(record);
+  });
+
+  app.patch("/api/payroll/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const user = req.user as any;
+    if (user.role !== 'super_admin' && user.role !== 'admin') return res.sendStatus(403);
+    const record = await storage.updatePayrollStatus(Number(req.params.id), req.body.status);
+    res.json(record);
+  });
+
+  const httpServer = createServer(app);
   return httpServer;
 }

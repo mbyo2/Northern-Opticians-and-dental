@@ -15,6 +15,10 @@ import InvoicesPage from "@/pages/InvoicesPage";
 import CatalogPage from "@/pages/CatalogPage";
 import AccountingPage from "@/pages/AccountingPage";
 import UserManagementPage from "@/pages/UserManagementPage";
+import PayrollPage from "@/pages/PayrollPage";
+import SettingsPage from "@/pages/SettingsPage";
+import PatientProfilePage from "@/pages/PatientProfilePage";
+import LocationsPage from "@/pages/LocationsPage";
 
 function ProtectedRoute({ component: Component, ...rest }: { component: React.ComponentType }) {
   const { user, isLoading } = useAuth();
@@ -39,7 +43,7 @@ function Router() {
     <Switch>
       <Route path="/" component={LandingPage} />
       <Route path="/auth" component={AuthPage} />
-      
+
       {/* Protected Dashboard Routes */}
       <Route path="/dashboard">
         {() => <ProtectedRoute component={DashboardHome} />}
@@ -50,6 +54,12 @@ function Router() {
       <Route path="/dashboard/invoices">
         {() => <ProtectedRoute component={InvoicesPage} />}
       </Route>
+      <Route path="/dashboard/patients/:id">
+        {() => <ProtectedRoute component={PatientProfilePage} />}
+      </Route>
+      <Route path="/dashboard/locations">
+        {() => <ProtectedRoute component={LocationsPage} />}
+      </Route>
       <Route path="/dashboard/catalog">
         {() => <ProtectedRoute component={CatalogPage} />}
       </Route>
@@ -59,8 +69,14 @@ function Router() {
       <Route path="/dashboard/users">
         {() => <ProtectedRoute component={UserManagementPage} />}
       </Route>
+      <Route path="/dashboard/payroll">
+        {() => <ProtectedRoute component={PayrollPage} />}
+      </Route>
+      <Route path="/dashboard/settings">
+        {() => <ProtectedRoute component={SettingsPage} />}
+      </Route>
       <Route path="/dashboard/workshop">
-         {() => <ProtectedRoute component={InvoicesPage} />}
+        {() => <ProtectedRoute component={InvoicesPage} />}
       </Route>
 
       <Route component={NotFound} />
