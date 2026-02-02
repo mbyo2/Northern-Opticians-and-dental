@@ -487,6 +487,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(record);
   });
 
+  // Enhanced HRMS Routes
+  const { hrmsRoutes } = await import('./modules/hrms');
+  app.use('/api/hrms', hrmsRoutes);
+
   const httpServer = createServer(app);
   return httpServer;
 }
